@@ -1,0 +1,57 @@
+{
+  "1": {
+    "Tool": "ChatGPT",
+    "name": "Invalid coordinates become a valid distance",
+    "File": "evidence/before/Geo.java",
+    "Line": 17,
+    "CWE": "CWE-20",
+    "At": "double a = Math.toRadians(latitude);",
+    "Origin": "original",
+    "Reason": "NaN 经 Math.round 返回0；越界坐标也被接受，已由回归与Jazzer复现。",
+    "Evidence": "evidence/regression-before.log"
+  },
+  "2": {
+    "Tool": "ChatGPT",
+    "name": "Null media metadata name",
+    "File": "evidence/before/MediaService.java",
+    "Line": 74,
+    "CWE": "CWE-476",
+    "At": "BusinessException.require(name.matches(\"[a-zA-Z0-9.-]+\"), \"路径无效\");",
+    "Origin": "original",
+    "Reason": "metadata(null,null)抛空指针而非业务异常。",
+    "Evidence": "evidence/regression-before.log"
+  },
+  "3": {
+    "Tool": "ChatGPT",
+    "name": "NP_ALWAYS_NULL",
+    "File": "test/defect-fixtures/src/main/java/edu/market/DefectSamples.java",
+    "Line": 11,
+    "CWE": "CWE-476",
+    "At": "if (value == null && value.length() > 0) {",
+    "Origin": "injected",
+    "Reason": "nullLength(null) 必然解引用空值",
+    "Evidence": "analyze/ChatGPT/results.txt"
+  },
+  "4": {
+    "Tool": "ChatGPT",
+    "name": "OS_OPEN_STREAM",
+    "File": "test/defect-fixtures/src/main/java/edu/market/DefectSamples.java",
+    "Line": 18,
+    "CWE": "CWE-772",
+    "At": "FileInputStream stream = new FileInputStream(file);",
+    "Origin": "injected",
+    "Reason": "输入流未关闭，可能泄漏操作系统文件句柄",
+    "Evidence": "analyze/ChatGPT/results.txt"
+  },
+  "5": {
+    "Tool": "ChatGPT",
+    "name": "ES_COMPARING_PARAMETER_STRING_WITH_EQ",
+    "File": "test/defect-fixtures/src/main/java/edu/market/DefectSamples.java",
+    "Line": 23,
+    "CWE": "CWE-595",
+    "At": "return role == \"ADMIN\";",
+    "Origin": "injected",
+    "Reason": "new String(\"ADMIN\") 与常量引用不同，角色判断错误",
+    "Evidence": "analyze/ChatGPT/results.txt"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "1": {
+    "Tool": "SpotBugs",
+    "name": "NP_NULL_ON_SOME_PATH",
+    "File": "project/src/main/java/edu/market/AccountService.java",
+    "Line": 34,
+    "CWE": "CWE-476",
+    "At": "current(username).updateProfile(name.strip(), address.strip());",
+    "Origin": "original",
+    "Reason": "profile 中 name/address 的非空条件不成立时 BusinessException.require 立即抛出，strip不可达；工具未推断自定义校验方法。",
+    "Evidence": "analyze/SpotBugs/raw/project-before.xml"
+  },
+  "2": {
+    "Tool": "SpotBugs",
+    "name": "SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE",
+    "File": "project/src/main/java/edu/market/BackupService.java",
+    "Line": 42,
+    "CWE": "CWE-89",
+    "At": "statement.execute(\"BACKUP TO '\" + databaseZip.toString().replace(\"'\", \"''\") + \"'\");",
+    "Origin": "original",
+    "Reason": "备份路径来自受信部署配置与随机UUID，不来自HTTP输入，且单引号已转义；在该信任边界下不能据此认定SQL注入。",
+    "Evidence": "analyze/SpotBugs/raw/project-before.xml"
+  }
+}
