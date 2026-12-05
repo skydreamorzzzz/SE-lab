@@ -8,7 +8,7 @@ import shutil
 root = Path(__file__).resolve().parents[1]
 report = root/'实验四报告文案初稿.txt'
 workflow = (root.parent/'.github/workflows/ci.yml').read_text(encoding='utf-8')
-text = report.read_text(encoding='utf-8')
+text = report.read_text(encoding='utf-8-sig').lstrip('\ufeff')
 marker = '【工作流全文插入处】'
 start, end = '【工作流全文开始】', '【工作流全文结束】'
 block = start+'\n'+workflow+'\n'+end
