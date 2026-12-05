@@ -1,0 +1,48 @@
+URL: https://github.com/skydreamorzzzz/SE-lab/actions/runs/47521263493/job/145677938443
+Skip to content
+Navigation Menu
+Products
+Developers
+Businesses
+Resources
+Pricing
+Search
+/
+Sign in
+Sign up
+skydreamorzzzz
+SE-lab
+Repository navigation
+Code
+Issues
+Pull requests
+Actions
+Projects
+Security and quality
+Insights
+Lab4 Java CI
+fix(ci): separate hardware latency benchmarks from functional checks #2
+Sign in to view logs
+Summary
+All jobs
+Loading
+Run details
+Usage
+Workflow file
+Lockfile
+Annotations
+2 warnings
+build-and-test
+succeeded  in 2m 15s
+Set up job
+Checkout repository
+Set up Java 21
+Verify Lab3 functional baseline
+Verify Lab4 unit and integration tests with coverage
+Analyze application with SpotBugs and PMD
+Analyze deliberately unsafe fixtures
+Fuzz repaired coordinate calculation
+Upload test and analysis evidence
+Post Set up Java 21
+Post Checkout repository
+Complete job

@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FinanceService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">FinanceService.java</span></div><h1>FinanceService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class FinanceService {
+    private final AccountService accounts;
+    private final ProductService products;
+    private final PurchaseOrderRepository orders;
+    private final RefundRepository refunds;
+    private final SettlementRepository settlements;
+    private final PlatformRuleRepository rules;
+    private final ActivityService activities;
+
+    public FinanceService(AccountService accounts, ProductService products, PurchaseOrderRepository orders,
+                          RefundRepository refunds, SettlementRepository settlements,
+<span class="fc" id="L23">                          PlatformRuleRepository rules, ActivityService activities) {</span>
+<span class="fc" id="L24">        this.accounts = accounts;</span>
+<span class="fc" id="L25">        this.products = products;</span>
+<span class="fc" id="L26">        this.orders = orders;</span>
+<span class="fc" id="L27">        this.refunds = refunds;</span>
+<span class="fc" id="L28">        this.settlements = settlements;</span>
+<span class="fc" id="L29">        this.rules = rules;</span>
+<span class="fc" id="L30">        this.activities = activities;</span>
+<span class="fc" id="L31">    }</span>
+
+    public RefundRequest request(String username, Long orderId, String reason) {
+<span class="fc" id="L34">        Product product = lockProduct(orderId);</span>
+<span class="fc" id="L35">        PurchaseOrder order = orders.lockById(orderId).orElseThrow();</span>
+<span class="fc" id="L36">        BusinessException.require(accounts.current(username).getId().equals(order.getBuyerId()), &quot;仅买家可申请退款&quot;);</span>
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        BusinessException.require(order.getStatus() == OrderStatus.PAID || order.getStatus() == OrderStatus.SHIPPED</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">                || order.getStatus() == OrderStatus.COMPLETED,</span>
+                &quot;只可对已付款的有效订单申请售后&quot;);
+<span class="fc" id="L40">        text(reason);</span>
+<span class="fc" id="L41">        RefundRequest refund = new RefundRequest();</span>
+<span class="fc" id="L42">        refund.setOrderId(orderId);</span>
+<span class="fc" id="L43">        refund.setPreviousStatus(order.getStatus().name());</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        refund.setReturnRequired(order.getStatus() != OrderStatus.PAID);</span>
+<span class="fc" id="L45">        refund.setStatus(&quot;REQUESTED&quot;);</span>
+<span class="fc" id="L46">        refund.setReason(reason.strip());</span>
+<span class="fc" id="L47">        refund.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L48">        order.setStatus(OrderStatus.REFUND_PENDING);</span>
+<span class="fc" id="L49">        activities.record(username, &quot;ORDER&quot;, orderId, &quot;REFUND_REQUEST&quot;, &quot;REQUESTED&quot;);</span>
+<span class="fc" id="L50">        return refunds.save(refund);</span>
+    }
+
+    public void decide(String username, Long orderId, boolean approve, String note) {
+<span class="fc" id="L54">        Product product = lockProduct(orderId);</span>
+<span class="fc" id="L55">        PurchaseOrder order = orders.lockById(orderId).orElseThrow();</span>
+<span class="fc" id="L56">        BusinessException.require(accounts.current(username).getId().equals(order.getSellerId()), &quot;仅卖家处理退款&quot;);</span>
+<span class="fc" id="L57">        RefundRequest refund = latest(orderId);</span>
+<span class="fc" id="L58">        BusinessException.require(refund.getStatus().equals(&quot;REQUESTED&quot;), &quot;申请已经处理&quot;);</span>
+<span class="fc" id="L59">        text(note);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (!refund.getCreatedAt().plus(Duration.ofHours(48)).isAfter(Instant.now())) {</span>
+<span class="nc" id="L61">            refund.setDecision(&quot;48 小时未处理，系统自动同意&quot;);</span>
+<span class="nc" id="L62">            approve(refund, order, product);</span>
+<span class="nc" id="L63">            activities.record(&quot;SYSTEM&quot;, &quot;ORDER&quot;, orderId, &quot;REFUND_TIMEOUT&quot;, refund.getStatus());</span>
+<span class="nc" id="L64">            return;</span>
+        }
+<span class="fc" id="L66">        refund.setDecision(note);</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (approve) {</span>
+<span class="fc" id="L68">            approve(refund, order, product);</span>
+        } else {
+<span class="nc" id="L70">            refund.setStatus(&quot;REJECTED&quot;);</span>
+<span class="nc" id="L71">            order.setStatus(OrderStatus.valueOf(refund.getPreviousStatus()));</span>
+        }
+<span class="fc" id="L73">        activities.record(username, &quot;ORDER&quot;, orderId, &quot;REFUND_DECIDE&quot;, refund.getStatus());</span>
+<span class="fc" id="L74">    }</span>
+
+    public void returnGoods(String username, Long orderId, String tracking) {
+<span class="fc" id="L77">        lockProduct(orderId);</span>
+<span class="fc" id="L78">        PurchaseOrder order = orders.lockById(orderId).orElseThrow();</span>
+<span class="fc" id="L79">        BusinessException.require(accounts.current(username).getId().equals(order.getBuyerId()), &quot;仅买家提交退货物流&quot;);</span>
+<span class="fc" id="L80">        RefundRequest refund = latest(orderId);</span>
+<span class="fc" id="L81">        BusinessException.require(refund.getStatus().equals(&quot;APPROVED_RETURN&quot;), &quot;当前状态不能提交退货物流&quot;);</span>
+<span class="fc" id="L82">        text(tracking);</span>
+<span class="fc" id="L83">        refund.setReturnTracking(tracking);</span>
+<span class="fc" id="L84">        refund.setStatus(&quot;RETURNED&quot;);</span>
+<span class="fc" id="L85">        activities.record(username, &quot;ORDER&quot;, orderId, &quot;RETURN_SHIP&quot;, &quot;RETURNED&quot;);</span>
+<span class="fc" id="L86">    }</span>
+
+    public void receivedReturn(String username, Long orderId) {
+<span class="fc" id="L89">        Product product = lockProduct(orderId);</span>
+<span class="fc" id="L90">        PurchaseOrder order = orders.lockById(orderId).orElseThrow();</span>
+<span class="fc" id="L91">        BusinessException.require(accounts.current(username).getId().equals(order.getSellerId()), &quot;仅卖家确认收到退货&quot;);</span>
+<span class="fc" id="L92">        RefundRequest refund = latest(orderId);</span>
+<span class="fc" id="L93">        BusinessException.require(refund.getStatus().equals(&quot;RETURNED&quot;), &quot;尚无退货物流或已经退款&quot;);</span>
+<span class="fc" id="L94">        finish(refund, order, product);</span>
+<span class="fc" id="L95">        activities.record(username, &quot;ORDER&quot;, orderId, &quot;RETURN_RECEIVE&quot;, &quot;REFUNDED&quot;);</span>
+<span class="fc" id="L96">    }</span>
+
+    public void timeout(Long orderId, Instant now) {
+<span class="fc" id="L99">        Product product = lockProduct(orderId);</span>
+<span class="fc" id="L100">        PurchaseOrder order = orders.lockById(orderId).orElseThrow();</span>
+<span class="fc" id="L101">        RefundRequest refund = latest(orderId);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (refund.getStatus().equals(&quot;REQUESTED&quot;)</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                &amp;&amp; !refund.getCreatedAt().plus(Duration.ofHours(48)).isAfter(now)) {</span>
+<span class="fc" id="L104">            refund.setDecision(&quot;48 小时未处理，系统自动同意&quot;);</span>
+<span class="fc" id="L105">            approve(refund, order, product);</span>
+<span class="fc" id="L106">            activities.record(&quot;SYSTEM&quot;, &quot;ORDER&quot;, orderId, &quot;REFUND_TIMEOUT&quot;, refund.getStatus());</span>
+        }
+<span class="fc" id="L108">    }</span>
+
+    public java.math.BigDecimal price(java.math.BigDecimal original) {
+<span class="fc" id="L111">        BigDecimal discount = rules.findById(1L).map(PlatformRule::getPromotionRate).orElse(BigDecimal.ZERO);</span>
+<span class="fc" id="L112">        return original.multiply(BigDecimal.ONE.subtract(discount)).setScale(2, RoundingMode.HALF_UP).max(new BigDecimal(&quot;0.01&quot;));</span>
+    }
+
+    public void settle(PurchaseOrder order) {
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        BusinessException.require(order.getStatus() == OrderStatus.COMPLETED, &quot;只有确认收货后才能结算&quot;);</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (settlements.findByOrderId(order.getId()).isPresent()) {</span>
+<span class="fc" id="L118">            return;</span>
+        }
+<span class="fc" id="L120">        BigDecimal rate = rules.findById(1L).map(PlatformRule::getCommissionRate).orElse(BigDecimal.ZERO);</span>
+<span class="fc" id="L121">        Settlement settlement = new Settlement();</span>
+<span class="fc" id="L122">        settlement.setOrderId(order.getId());</span>
+<span class="fc" id="L123">        settlement.setSellerId(order.getSellerId());</span>
+<span class="fc" id="L124">        settlement.setGrossAmount(order.getTotal());</span>
+<span class="fc" id="L125">        settlement.setFee(order.getTotal().multiply(rate).setScale(2, RoundingMode.HALF_UP));</span>
+<span class="fc" id="L126">        settlement.setNetAmount(order.getTotal().subtract(settlement.getFee()));</span>
+<span class="fc" id="L127">        settlement.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L128">        settlements.save(settlement);</span>
+<span class="fc" id="L129">        activities.record(&quot;SYSTEM&quot;, &quot;ORDER&quot;, order.getId(), &quot;SETTLE&quot;, &quot;POSTED&quot;);</span>
+<span class="fc" id="L130">    }</span>
+
+    private void approve(RefundRequest refund, PurchaseOrder order, Product product) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (refund.getReturnRequired()) {</span>
+<span class="fc" id="L134">            refund.setStatus(&quot;APPROVED_RETURN&quot;);</span>
+<span class="fc" id="L135">            order.setStatus(OrderStatus.RETURN_PENDING);</span>
+        } else {
+<span class="fc" id="L137">            finish(refund, order, product);</span>
+        }
+<span class="fc" id="L139">    }</span>
+
+    private void finish(RefundRequest refund, PurchaseOrder order, Product product) {
+<span class="fc" id="L142">        refund.setStatus(&quot;REFUNDED&quot;);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (refund.getPreviousStatus().equals(&quot;COMPLETED&quot;)) {</span>
+<span class="fc" id="L144">            product.setSoldQuantity(Math.max(0, product.getSoldQuantity() - order.getQuantity()));</span>
+<span class="fc" id="L145">            settlements.findByOrderId(order.getId()).ifPresent(s -&gt; s.setReversed(true));</span>
+<span class="fc" id="L146">            activities.record(&quot;SYSTEM&quot;, &quot;ORDER&quot;, order.getId(), &quot;SETTLEMENT_REVERSE&quot;, &quot;REFUNDED&quot;);</span>
+        }
+<span class="fc" id="L148">        order.setStatus(OrderStatus.REFUNDED);</span>
+<span class="fc" id="L149">        product.setStock(product.getStock() + order.getQuantity());</span>
+<span class="fc" id="L150">        products.allocateStock(product);</span>
+<span class="pc bpc" id="L151" title="1 of 2 branches missed.">        if (products.isPublic(product)) {</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">            product.setStatus(product.getStock() == 0 ? ProductStatus.SOLD_OUT : ProductStatus.ON_SALE);</span>
+        }
+<span class="fc" id="L154">    }</span>
+
+    private Product lockProduct(Long orderId) {
+<span class="pc" id="L157">        return products.locked(orders.productId(orderId).orElseThrow(() -&gt; new BusinessException(&quot;订单不存在&quot;)));</span>
+    }
+
+    private RefundRequest latest(Long orderId) {
+<span class="pc" id="L161">        return refunds.findFirstByOrderIdOrderByIdDesc(orderId).orElseThrow(() -&gt; new BusinessException(&quot;退款申请不存在&quot;));</span>
+    }
+
+    private void text(String value) {
+<span class="pc bpc" id="L165" title="3 of 6 branches missed.">        BusinessException.require(value != null &amp;&amp; !value.isBlank() &amp;&amp; value.length() &lt;= 1000, &quot;说明为 1–1000 字&quot;);</span>
+<span class="fc" id="L166">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

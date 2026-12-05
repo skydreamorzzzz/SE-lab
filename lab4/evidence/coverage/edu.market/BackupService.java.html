@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BackupService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">BackupService.java</span></div><h1>BackupService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.sql.SQLException;
+import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import javax.sql.DataSource;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service
+public class BackupService {
+    private final DataSource database;
+    private final PlatformService platform;
+    private final ActivityService activities;
+    private final Path media;
+    private final Path backups;
+
+    public BackupService(DataSource database, PlatformService platform, ActivityService activities,
+                         @Value(&quot;${market.media-dir:./data/media}&quot;) String mediaDirectory,
+<span class="fc" id="L26">                         @Value(&quot;${market.backup-dir:./data/backups}&quot;) String backupDirectory) {</span>
+<span class="fc" id="L27">        this.database = database;</span>
+<span class="fc" id="L28">        this.platform = platform;</span>
+<span class="fc" id="L29">        this.activities = activities;</span>
+<span class="fc" id="L30">        media = Path.of(mediaDirectory).toAbsolutePath().normalize();</span>
+<span class="fc" id="L31">        backups = Path.of(backupDirectory).toAbsolutePath().normalize();</span>
+<span class="fc" id="L32">    }</span>
+
+    public synchronized Path create(String username) throws IOException, SQLException {
+<span class="fc" id="L35">        platform.requireSuper(username);</span>
+<span class="fc" id="L36">        Files.createDirectories(backups);</span>
+<span class="fc" id="L37">        String key = UUID.randomUUID().toString();</span>
+<span class="fc" id="L38">        Path databaseZip = backups.resolve(&quot;database-&quot; + key + &quot;.zip&quot;);</span>
+<span class="fc" id="L39">        Path bundle = backups.resolve(&quot;market-backup-&quot; + key + &quot;.zip&quot;);</span>
+<span class="fc" id="L40">        try (Connection connection = database.getConnection(); Statement statement = connection.createStatement()) {</span>
+            // H2's online BACKUP command takes a transactionally consistent database snapshot.
+<span class="fc" id="L42">            statement.execute(&quot;BACKUP TO '&quot; + databaseZip.toString().replace(&quot;'&quot;, &quot;''&quot;) + &quot;'&quot;);</span>
+        }
+<span class="fc" id="L44">        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(bundle))) {</span>
+<span class="fc" id="L45">            zip.putNextEntry(new ZipEntry(&quot;database.zip&quot;));</span>
+<span class="fc" id="L46">            Files.copy(databaseZip, zip);</span>
+<span class="fc" id="L47">            zip.closeEntry();</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            if (Files.isDirectory(media)) {</span>
+<span class="fc" id="L49">                try (var files = Files.walk(media)) {</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">                    for (Path file : files.filter(Files::isRegularFile).toList()) {</span>
+<span class="fc" id="L51">                        zip.putNextEntry(new ZipEntry(&quot;media/&quot; + media.relativize(file).toString().replace('\\', '/')));</span>
+<span class="fc" id="L52">                        Files.copy(file, zip);</span>
+<span class="fc" id="L53">                        zip.closeEntry();</span>
+<span class="fc" id="L54">                    }</span>
+                }
+            }
+        }
+<span class="fc" id="L58">        Files.delete(databaseZip);</span>
+<span class="fc" id="L59">        activities.record(username, &quot;PLATFORM&quot;, 1L, &quot;BACKUP&quot;, &quot;CREATED&quot;);</span>
+<span class="fc" id="L60">        return bundle;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

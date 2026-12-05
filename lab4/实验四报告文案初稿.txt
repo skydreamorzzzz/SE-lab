@@ -1,0 +1,222 @@
+﻿﻿实验四：软件分析、测试与修复
+项目：二手交易系统
+学号：241220086
+姓名：唐天洋
+实验日期：2026年12月5日
+
+使用说明：本文是根据实际代码、命令输出和测试结果整理的文案初稿。提交前请本人核查、调整表述与个人心得，按课程模板排版为实验报告.pdf。全文中的数据均对应 evidence 下的记录；CI最终状态及截图位置以“证据索引.txt”和 evidence/ci-status.json 为准。
+
+一、实验目的与项目概况
+
+本实验在实验三的二手交易系统上开展软件分析、测试和修复。系统使用 Java 21、Spring Boot 3.5.7、Spring Data JPA、H2、Thymeleaf，业务包括账户、商品发布审核、库存与预约、订单交易、退款、评价和平台管理。
+
+实验沿用原 Git 仓库 https://github.com/skydreamorzzzz/SE-lab，在 main 分支追加提交，基线为 af2b5ae1d1534d6a6a800156cfa7ec6d4e65fa6d。原 lab3 目录保持不变，lab4/project 保存本次实验源码，lab4/analyze 保存工具结果，lab4/test 保存复现脚本及植入样例，lab4/evidence 保存原始日志、覆盖率、测试报告和截图。
+
+本机环境为 Windows、OpenJDK 21.0.13、Maven 3.9.11、JUnit 5、Checkstyle 3.6.0。新增工具为 SpotBugs Maven Plugin 4.9.8.1、Maven PMD Plugin 3.26.0（本次报告的 PMD 引擎为7.7.0）、JaCoCo 0.8.13、Jazzer JUnit 0.24.0。具体依赖配置见 project/pom.xml，远程运行器环境见CI日志。
+
+二、软件分析
+
+2.1 工具选择及形式化工具替代说明
+
+第一种工具使用 SpotBugs，对编译后的 Java 字节码做缺陷检测。第二种使用本次 Codex 会话中的 GPT-6，结合业务约束检查关键模块。第三种使用 PMD，对源代码中的空值判断、资源管理、引用比较等模式进行分析。
+
+原项目依赖 Spring 代理、依赖注入、Hibernate、数据库锁和事务，以及文件系统与HTTP框架。将完整应用转换成 JBMC 可直接验证的有界、闭合入口需要为这些运行环境建立模型，得到的结论也只能约束模型。本次未运行 JBMC，不把静态分析写成形式化证明；按实验2.1允许的替代方案，使用另一款静态分析器 PMD。这里是基于项目特性的适用性取舍，不声称 Java 本身无法使用形式化工具。未来可以对纯函数做独立建模，但不能据此证明整个系统正确。
+
+2.2 SpotBugs 检测过程
+
+配置位于 project/pom.xml：effort=Max、threshold=Low、xmlOutput=true。运行命令为：
+  mvn -B -DskipTests compile spotbugs:spotbugs
+植入样例另行运行：
+  mvn -B -f ../test/defect-fixtures/pom.xml compile spotbugs:spotbugs
+
+原始报告见 analyze/SpotBugs/raw。基线项目原始报告包含36条 BugInstance，隔离植入样例包含5条；这些数量是工具告警数，并非真实缺陷数。同一处空指针或流泄漏可能对应多条告警。依据“每工具最多检查5条”的要求，本次选3条不同类型的植入告警，以及2条原项目告警判定，未把其余告警当成已经审核。
+
+判定为真实报告的3条：
+（1）NP_ALWAYS_NULL，DefectSamples.java 第11行，CWE-476。value为null时继续求值value.length()，必然空指针。
+（2）OS_OPEN_STREAM，第18行，CWE-772。FileInputStream未关闭，正常返回或异常时可能泄漏文件句柄。Java GC不等于及时释放操作系统资源。
+（3）ES_COMPARING_PARAMETER_STRING_WITH_EQ，第23行，CWE-595。role == "ADMIN"比较引用，new String("ADMIN")不会正确匹配。
+
+判定为误报的2条：
+（1）AccountService.profile 第34行的 NP_NULL_ON_SOME_PATH。name/address先经过BusinessException.require校验；条件为false时立即抛异常，后续strip不可达。SpotBugs未充分推断自定义校验方法的控制流。现有边界验证与代码路径检查支持这一判断。
+（2）BackupService 第42行的 SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE。备份路径由受信部署配置和随机UUID构造，不接收HTTP参数，单引号已转义。在本项目信任边界下不能据此认定SQL注入；如果未来允许用户直接控制部署路径，应重新评估。
+
+以上逐条的源文件、行号、代码片段、理由及原始证据路径已记录到 true_positive.json 和 false_positive.json。
+
+2.3 大语言模型分析过程
+
+模型分析任务要求结合坐标范围、业务异常、媒体可见性、交易权限、库存状态、资源释放等约束，提供文件位置、反例输入、实际行为、预期行为和可验证方式，避免直接相信模型结论。归档的任务上下文见 analyze/ChatGPT/prompt.txt，分析摘要见 results.txt。本次未另行调用第二个模型，也未进行独立盲测。
+
+在每工具最多5条的抽样范围内，记录了2条原项目问题和3条植入问题：
+（1）Geo.distance未验证非空坐标的有限性和范围。NaN经过三角函数得到NaN，再经Math.round变为0，非法坐标被表示成0公里；越界坐标同样可被当成有效距离。回归和Jazzer均支持该问题。
+（2）MediaService.metadata(null,null)在name.matches处抛NullPointerException，应按服务输入契约拒绝并返回BusinessException。该项是服务API的输入健壮性问题，未宣称HTTP路由可传入null或存在远程漏洞。
+（3）至（5）为上述植入的空指针、文件句柄泄漏和字符串引用比较。
+
+模型提出候选后，使用JUnit回归、代码路径检查以及SpotBugs/PMD原始输出交叉验证。模型并不能替代实际执行，其作用是补充工具不理解的业务规则。
+
+2.4 PMD 检测过程
+
+project/pmd-rules.xml 只启用 BrokenNullCheck、CloseResource、CompareObjectsWithEquals、ReturnFromFinallyBlock、EmptyCatchBlock，以控制纯风格告警。运行：
+  mvn -B pmd:pmd
+  mvn -B -f ../test/defect-fixtures/pom.xml pmd:pmd
+
+在这组已启用规则下，原项目报告0条，植入样例报告3条，分别是第11行BrokenNullCheck、第18行CloseResource、第23行CompareObjectsWithEquals，均判定为真实报告。原项目0条告警只表示选定规则未命中，不代表项目无缺陷，也不能解释为PMD证明了正确性。
+
+2.5 植入、修复与对比
+
+植入样例位于 test/defect-fixtures，不在应用源码目录内，不参与应用打包，不通过生产页面暴露。修复版本在 test/fixed-fixtures：将错误的null短路判断改为非空后使用；使用try-with-resources关闭文件流；使用"ADMIN".equals(role)按内容比较。
+
+SpotBugs对原植入样例报告5条，修复后0条；PMD对原植入样例报告3条，修复后0条。消除告警只作为修复证据之一，不能推广成无缺陷证明。
+
+抽样统计如下，分母严格使用本次已审核的报告数量：
+工具        已审核   TP   FP   FP/(TP+FP)
+SpotBugs       5      3    2       40%
+PMD            3      3    0        0%
+GPT-6          5      5    0        0%
+
+这里的“误报比例”实际是样本中的错误发现比例，不能写成全项目误报率FPR=FP/(FP+TN)，因为没有统计TN；也未估计全项目召回率。样本少、按类型主动选样、含人工植入、模型与验证在同一会话完成，存在选择偏差。PMD的0%或模型的0%不能用来宣称它们优于SpotBugs。
+
+SpotBugs能够利用字节码控制流发现缺陷，但可能误解自定义校验和受信数据边界。PMD规则直接、结果便于复现，能找到典型代码模式，但当前规则集未覆盖业务语义。模型能结合坐标等业务约束发现问题，却需要执行证据验证。对类似课程项目，建议以编译、测试和静态分析为基础，再用模型辅助检查业务边界，保留反例与修复后的回归。
+
+三、软件测试
+
+3.1 单元测试与覆盖率
+
+选定账户密码校验AccountService.validatePassword作为子功能。Lab4BoundaryTest为密码校验提供12个参数化用例，并另设1个坐标边界用例，共13次执行。密码用例包括：null、空串、长度不足、缺大写、缺小写、缺数字、缺特殊字符、UTF-8超过72字节，以及普通有效密码、恰好8字符、含中文有效密码、恰好72字节有效密码。
+
+预期：8个非法用例均抛BusinessException，4个合法用例不抛异常。实际结果与预期一致。使用JaCoCo选择行覆盖率和分支覆盖率：在本次完整测试执行中，validatePassword覆盖16/16行、14/14分支，均为100%，满足80%以上要求，同时用例数超过10条。注意此覆盖率来自完整套件，未声称是仅运行该测试类的独立测量。
+
+Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。距离函数的行覆盖100%不等于分支覆盖100%，仍有缺失坐标的不同组合未覆盖。
+
+原始证据：evidence/coverage/jacoco.xml、coverage-summary.json、coverage/edu.market/AccountService.html 和 evidence/surefire。报告中建议插入密码校验方法覆盖率页面截图，并注明统计口径。
+
+3.2 集成测试
+
+采用自底向上的服务层集成，启动真实Spring上下文并使用真实H2和JPA，不用Mock替代业务模块。Lab4IntegrationTest的一组完整用例包含账户、商品、交易订单、评价、财务售后、活动审计至少6个模块，测试事务结束后回滚。
+
+流程及预期/实际：
+注册买卖双方并填写地址 → 保存商品、补货、提交审核、管理员通过 → 下单扣减库存至0 → 买家付款、卖家发货、买家收货 → 订单COMPLETED → 评价后商品评分5.0、产生结算记录 → 买家申请退货退款、卖家同意、买家填写物流、卖家确认 → 订单REFUNDED、库存回到1、结算记录reversed=true，并存在至少10条活动记录。上述断言全部通过。
+
+3.3 回归、完整测试及性能干扰处理
+
+新增Lab4RegressionTest中的3个测试在修复前全部失败：非法距离未抛错、空媒体名称抛错类型错误、空资源名称抛错类型错误；修复后全部通过。保留的before文件可用于构造隔离基线，reproduce.ps1 replay-before不会覆盖正式修复源码。
+
+最终本机mvn -B verify执行66次测试（功能与语料回归64次，独立性能/备份2次），失败0、错误0、跳过0，Checkstyle告警0，构建成功。该数量包含参数化用例和Jazzer语料回归，语料集变化时执行次数会变化，应以对应XML为准。
+
+首次全量执行中的性能测试在插桩环境未达到原300ms要求，失败记录未删除。发现JaCoCo和Jazzer可能影响同JVM计时后，将性能测试配置为独立、明确不带JaCoCo的JVM；空argLine仍会使用Maven属性，因此最终显式指定了不包含覆盖率agent的JVM参数。
+
+最终性能测试保留原数据量和阈值：10000件商品、10个客户端、每类操作100次。P95列表137.5984ms、搜索105.2618ms、下单127.9688ms、付款59.9168ms，分别满足原列表/搜索300ms、下单/付款1000ms阈值。该结果仅适用于本次本机环境，不能视作生产性能承诺。
+
+3.4 模糊测试
+
+使用Jazzer（基于libFuzzer的Java覆盖率引导模糊测试工具），测试项目自身的Geo.distance，并未换用其他项目。测试目标Lab4FuzzTest通过FuzzedDataProvider生成两个double，以“接受的坐标必须有限且在范围内，返回距离必须有限非负”为断言。业务异常只允许对应非法输入，避免把所有异常一律吞掉。
+
+命令（PowerShell）：
+  $env:JAZZER_FUZZ='1'
+  ./mvn-local.ps1 -B -Dtest=Lab4FuzzTest -DargLine=-XX:+EnableDynamicAgentLoading surefire:test
+
+修复前种子3015006217，在2次运行中发现断言失败，原始崩溃输入文件：
+  test/crashes/crash-adc83b19e793491b1c6ea0fd8b46cd9f32e592fc
+文件长度1字节，十六进制0a，Base64为Cg==，完整SHA-256见test/crashes/manifest.json。输入经FuzzedDataProvider解释为非法坐标；不能把十六进制0a直接当作文本坐标。基线复放再次失败，证据为fuzz-replay-before.log。
+
+这里的“崩溃”是Jazzer捕获的Java断言失败，不是JVM原生进程崩溃。修复后将原输入加入src/test/resources下的回归语料，再开启约20秒模糊测试：种子3747493835，21秒完成4041636次运行，未发现新的失败，Jazzer输出cov=43、ft=50；这两个数字是Jazzer反馈指标，不能替代JaCoCo行覆盖率。
+
+四、持续集成
+
+在原仓库根目录新增.github/workflows/ci.yml。main分支push、对main的pull_request及手动触发均可运行。流程只需contents:read权限；检出代码、安装Java21和缓存Maven依赖、运行原实验三功能回归、执行实验四单元和集成测试与覆盖率、SpotBugs/PMD分析、植入样例分析、修复后模糊测试，最后通过always上传测试和分析材料，即使失败也保留证据。
+
+首次远程运行确实失败：原实验三搜索P95为302.980294ms，略高于300ms。这说明共享运行器绝对延迟会影响结果。最终将CI定位为全部单元与功能集成测试的门禁，显式排除硬件相关性能验收；性能与备份测试仍在本机完整verify中执行，未更改原断言。CI不设置continue-on-error掩盖测试失败，也不声称在CI执行了本机性能验收。
+
+最终CI运行链接、运行编号、提交SHA、步骤状态和日志见evidence/ci-status.json及ci目录。已取得实际GitHub页面截图：github-actions-overview.png显示工作流名称、push触发、main和成功状态；github-actions-success.png显示同次运行的所有步骤成功对勾。两图一起引用，不使用本地页面仿造远程截图。GitHub当前主题将部分步骤对勾显示为灰色，真实API状态均为success。
+
+以下为工作流完整内容（由test/finalize_report.py从实际文件自动附加，避免与仓库版本不一致）：
+
+【工作流全文开始】
+name: Lab4 Java CI
+
+# Keep all course work on the existing main history.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            lab3/pom.xml
+            lab4/project/pom.xml
+      # Absolute latency acceptance is measured locally without instrumentation.
+      # CI always runs all unit and functional integration tests.
+      - name: Verify Lab3 functional baseline
+        working-directory: lab3
+        run: mvn -B '-Dtest=!PerformanceTest' verify
+      - name: Verify Lab4 unit and integration tests with coverage
+        working-directory: lab4/project
+        run: mvn -B -Dlab4.performance.skip=true clean verify
+      - name: Analyze application with SpotBugs and PMD
+        working-directory: lab4/project
+        run: mvn -B spotbugs:spotbugs pmd:pmd
+      - name: Analyze deliberately unsafe fixtures
+        working-directory: lab4/test/defect-fixtures
+        run: mvn -B compile spotbugs:spotbugs pmd:pmd
+      - name: Fuzz repaired coordinate calculation
+        working-directory: lab4/project
+        env:
+          JAZZER_FUZZ: '1'
+        run: mvn -B -Dtest=Lab4FuzzTest -DargLine=-XX:+EnableDynamicAgentLoading surefire:test
+      - name: Upload test and analysis evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab4-test-analysis-evidence
+          path: |
+            lab3/target/surefire-reports/
+            lab4/project/target/surefire-reports/
+            lab4/project/target/site/jacoco/
+            lab4/project/target/spotbugsXml.xml
+            lab4/project/target/pmd.xml
+            lab4/test/defect-fixtures/target/spotbugsXml.xml
+            lab4/test/defect-fixtures/target/pmd.xml
+
+【工作流全文结束】
+
+五、软件修复
+
+真实项目修复：
+R1 Geo.distance在排除缺失坐标后，对起点和终点分别调用validate，拒绝NaN、无穷和越界坐标。保留“坐标缺失返回null”的既有逻辑。
+R2 MediaService.metadata在matches前加name!=null条件，空名称改为明确的业务异常；保留既有媒体可见性检查。
+R3 MediaService.resource在Path.resolve之前检查名称非空及名称字符格式，避免空指针；保留归一化和root目录边界检查。该修复不代表对符号链接等所有文件系统风险做了证明。
+
+另对3个隔离植入缺陷提供修复版本：F1空值短路判断；F2流资源关闭；F3字符串内容比较。完整差异见evidence/fixes.patch，源码对照见evidence/before及两份DefectSamples.java。修复前3个真实回归失败，修复后全部通过，植入修复样例复扫无上述告警，满足至少3处缺陷修复要求。
+
+六、大模型辅助过程与心得（请本人核查并改写为自身表达）
+
+本次使用大模型辅助阅读实验要求、设计分析任务、检查关键业务代码、构建边界与集成用例、配置工具、定位失败以及整理文案和证据。没有直接把模型输出当作最终事实：对候选缺陷保留反例，对工具告警检查调用路径，对修复运行回归，对CI查看真实远程日志。
+
+过程中值得注意的是，插桩本身会影响性能、原有功能在共享CI环境可能因绝对延迟而失败、静态工具可能不理解自定义异常校验。需要先确定原因与统计口径，再写结论。对没有执行的形式化验证、没有统计的全项目召回率以及没有取得的截图，应明确保留限制，不用推测补齐。最终报告由本人核查后完成。
+
+七、终稿准备
+
+将本文修改并排版为实验报告.pdf，配合证据索引选图；按“实验4_241220086_唐天洋”建立提交目录，包含实验报告.pdf、project、analyze、test。analyze中的工具目录按实际使用的SpotBugs、ChatGPT、PMD命名；教师给出的CppCheck、ESBMC只是示例，不应冒用未运行工具的名称。test/ci.yml包含本次CI配置副本，仓库根目录保存实际触发用文件。
+
+提交前应再次确认报告数据、截图与提交SHA对应，按课程要求压缩为实验4_241220086_唐天洋.zip。课程PDF截止时间为2026年12月19日00:10。
+
+参考资料
+1. SpotBugs Maven使用：https://spotbugs.github.io/spotbugs-maven-plugin/usage.html
+2. Maven PMD规则集：https://maven.apache.org/plugins/maven-pmd-plugin/examples/usingRuleSets.html
+3. Jazzer项目与JUnit用法：https://github.com/CodeIntelligenceTesting/jazzer
+4. 原始实验要求：工作区根目录“实验四：软件分析、测试与修复.pdf”。

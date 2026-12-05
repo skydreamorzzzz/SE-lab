@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">ProductService.java</span></div><h1>ProductService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class ProductService {
+    private final ProductRepository products;
+    private final ActivityService activities;
+    private final AccountService accounts;
+    private final ReservationRepository reservations;
+    private final AccountRepository accountStore;
+    private final PersonalRepository personal;
+    private final MediaRepository media;
+    private final AuditSnapshotRepository snapshots;
+
+<span class="fc" id="L23">    public ProductService(ProductRepository products, AccountService accounts, ReservationRepository reservations, ActivityService activities, AccountRepository accountStore, PersonalRepository personal, MediaRepository media, AuditSnapshotRepository snapshots) {</span>
+<span class="fc" id="L24">        this.products = products;</span>
+<span class="fc" id="L25">        this.accounts = accounts;</span>
+<span class="fc" id="L26">        this.activities = activities;</span>
+<span class="fc" id="L27">        this.reservations = reservations;</span>
+<span class="fc" id="L28">        this.accountStore = accountStore;</span>
+<span class="fc" id="L29">        this.personal = personal;</span>
+<span class="fc" id="L30">        this.media = media;</span>
+<span class="fc" id="L31">        this.snapshots = snapshots;</span>
+<span class="fc" id="L32">    }</span>
+
+    public Product save(String username, Long id, Product input) {
+<span class="fc" id="L35">        Account seller = accounts.current(username);</span>
+<span class="fc" id="L36">        accounts.requireRole(seller, &quot;SELLER&quot;);</span>
+        Product product;
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (id == null) {</span>
+<span class="fc" id="L39">            product = new Product();</span>
+<span class="fc" id="L40">            product.setSellerId(seller.getId());</span>
+<span class="fc" id="L41">            product.setStatus(ProductStatus.DRAFT);</span>
+<span class="fc" id="L42">            product.setStock(0);</span>
+        } else {
+<span class="fc" id="L44">            product = locked(id);</span>
+<span class="fc" id="L45">            owner(seller, product);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">            BusinessException.require(product.getStatus() != ProductStatus.VIOLATION</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">                    &amp;&amp; product.getStatus() != ProductStatus.PENDING_REVIEW, &quot;当前状态不能编辑&quot;);</span>
+        }
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        BusinessException.require(input.getReservationLimit() &gt;= 0, &quot;预约计划不能为负数&quot;);</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        BusinessException.require(input.getReservationLimit() &lt;= 1000000, &quot;预约计划不得超过 1000000&quot;);</span>
+<span class="pc bpc" id="L51" title="1 of 4 branches missed.">        BusinessException.require(input.getName() == null || input.getName().length() &lt;= 100, &quot;名称过长&quot;);</span>
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        BusinessException.require(input.getCategory() == null || input.getCategory().length() &lt;= 100, &quot;分类过长&quot;);</span>
+<span class="pc bpc" id="L53" title="1 of 4 branches missed.">        BusinessException.require(input.getConditionLabel() == null || input.getConditionLabel().length() &lt;= 40,</span>
+                &quot;成色说明不得超过 40 字&quot;);
+<span class="pc bpc" id="L55" title="1 of 4 branches missed.">        BusinessException.require(input.getImageUrl() == null || input.getImageUrl().length() &lt;= 250,</span>
+                &quot;图片地址不得超过 250 字&quot;);
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (input.getMinPrice() != null) {</span>
+<span class="pc bpc" id="L58" title="2 of 4 branches missed.">            BusinessException.require(input.getMinPrice().signum() &gt; 0 &amp;&amp; input.getMinPrice().scale() &lt;= 2,</span>
+                    &quot;最低价必须为正数，最多两位小数&quot;);
+        }
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (input.getMaxPrice() != null) {</span>
+<span class="pc bpc" id="L62" title="2 of 4 branches missed.">            BusinessException.require(input.getMaxPrice().signum() &gt; 0 &amp;&amp; input.getMaxPrice().scale() &lt;= 2,</span>
+                    &quot;最高价必须为正数，最多两位小数&quot;);
+        }
+<span class="pc bpc" id="L65" title="1 of 4 branches missed.">        BusinessException.require(input.getDescription() == null || input.getDescription().length() &lt;= 2000,</span>
+                &quot;描述不超过 2000 字&quot;);
+<span class="fc" id="L67">        validateOptional(input);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        String mediaText = (input.getImageUrl() == null ? &quot;&quot; : input.getImageUrl()) + &quot; &quot;</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                + (input.getExtraImages() == null ? &quot;&quot; : input.getExtraImages()) + &quot; &quot;</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">                + (input.getVideoUrl() == null ? &quot;&quot; : input.getVideoUrl());</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (String url : mediaText.split(&quot;\\s+&quot;)) {</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">            if (url.startsWith(&quot;/media/&quot;)) {</span>
+<span class="pc" id="L73">                MediaAsset asset = media.findByStoredName(url.substring(7)).orElseThrow(() -&gt; new BusinessException(&quot;媒体不存在&quot;));</span>
+<span class="fc" id="L74">                BusinessException.require(asset.getOwnerId().equals(seller.getId()), &quot;只能引用自己上传的媒体&quot;);</span>
+<span class="fc" id="L75">                boolean isVideo = url.equals(input.getVideoUrl());</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">                BusinessException.require(asset.getContentType().startsWith(isVideo ? &quot;video/&quot; : &quot;image/&quot;), &quot;图片或视频媒体类型不匹配&quot;);</span>
+            }
+        }
+<span class="pc bpc" id="L79" title="3 of 4 branches missed.">        if (input.getExtraImages() != null &amp;&amp; !input.getExtraImages().isBlank()) {</span>
+<span class="nc" id="L80">            input.setExtraImages(String.join(&quot; &quot;, input.getExtraImages().strip().split(&quot;\\s+&quot;)));</span>
+        }
+<span class="fc" id="L82">        Geo.validate(input.getLatitude(), input.getLongitude());</span>
+<span class="pc bpc" id="L83" title="3 of 4 branches missed.">        BusinessException.require(input.getCity() == null || input.getCity().length() &lt;= 40, &quot;地区不超过40字&quot;);</span>
+<span class="pc bpc" id="L84" title="3 of 4 branches missed.">        BusinessException.require(input.getTradeTags() == null || input.getTradeTags().length() &lt;= 200, &quot;交易标签过长&quot;);</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        boolean locationChanged = !Objects.equals(product.getCity(), input.getCity())</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                || !Objects.equals(product.getLatitude(), input.getLatitude())</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">                || !Objects.equals(product.getLongitude(), input.getLongitude())</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">                || !Objects.equals(product.getTradeTags(), input.getTradeTags());</span>
+<span class="pc bpc" id="L89" title="2 of 4 branches missed.">        boolean optionalChanged = locationChanged || !Objects.equals(product.getBrand(), input.getBrand())</span>
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">                || !Objects.equals(product.getModelName(), input.getModelName())</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">                || !Objects.equals(product.getUsageYears(), input.getUsageYears())</span>
+<span class="pc bpc" id="L92" title="1 of 2 branches missed.">                || !Objects.equals(product.getOriginPlace(), input.getOriginPlace())</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">                || !Objects.equals(product.getContactChannel(), input.getContactChannel())</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">                || !Objects.equals(product.getShippingAddress(), input.getShippingAddress())</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">                || product.getReturnSupported() != input.getReturnSupported();</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        boolean mediaChanged = !Objects.equals(product.getExtraImages(), input.getExtraImages())</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">                || !Objects.equals(product.getVideoUrl(), input.getVideoUrl());</span>
+<span class="pc bpc" id="L98" title="2 of 8 branches missed.">        boolean changed = optionalChanged || mediaChanged || product.getNegotiable() != input.getNegotiable() || !Objects.equals(product.getName(), input.getName())</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                || !Objects.equals(product.getDescription(), input.getDescription())</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">                || !Objects.equals(product.getMinPrice(), input.getMinPrice())</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">                || !Objects.equals(product.getMaxPrice(), input.getMaxPrice())</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                || !Objects.equals(product.getImageUrl(), input.getImageUrl())</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">                || !Objects.equals(product.getCategory(), input.getCategory())</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">                || !Objects.equals(product.getConditionLabel(), input.getConditionLabel());</span>
+<span class="fc" id="L105">        product.setCity(input.getCity());</span>
+<span class="fc" id="L106">        product.setLatitude(input.getLatitude());</span>
+<span class="fc" id="L107">        product.setLongitude(input.getLongitude());</span>
+<span class="fc" id="L108">        product.setTradeTags(input.getTradeTags());</span>
+<span class="fc" id="L109">        product.setExtraImages(input.getExtraImages());</span>
+<span class="fc" id="L110">        product.setVideoUrl(input.getVideoUrl());</span>
+<span class="fc" id="L111">        product.setBrand(input.getBrand());</span>
+<span class="fc" id="L112">        product.setModelName(input.getModelName());</span>
+<span class="fc" id="L113">        product.setUsageYears(input.getUsageYears());</span>
+<span class="fc" id="L114">        product.setOriginPlace(input.getOriginPlace());</span>
+<span class="fc" id="L115">        product.setContactChannel(input.getContactChannel());</span>
+<span class="fc" id="L116">        product.setShippingAddress(input.getShippingAddress());</span>
+<span class="fc" id="L117">        product.setReturnSupported(input.getReturnSupported());</span>
+<span class="fc" id="L118">        product.setNegotiable(input.getNegotiable());</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (changed) {</span>
+<span class="fc" id="L120">            product.setListingRevision(product.getListingRevision() + 1);</span>
+        }
+<span class="fc" id="L122">        product.setName(input.getName());</span>
+<span class="fc" id="L123">        product.setCategory(input.getCategory());</span>
+<span class="fc" id="L124">        product.setConditionLabel(input.getConditionLabel());</span>
+<span class="fc" id="L125">        String condition = input.getConditionLabel();</span>
+<span class="pc bpc" id="L126" title="1 of 4 branches missed.">        product.setConditionLevel(&quot;全新&quot;.equals(condition) ? 100 : &quot;近全新&quot;.equals(condition) ? 99</span>
+<span class="pc bpc" id="L127" title="1 of 4 branches missed.">                : condition != null &amp;&amp; condition.matches(&quot;[1-9]成新.*&quot;) ? (condition.charAt(0) - '0') * 10 : 0);</span>
+<span class="fc" id="L128">        product.setDescription(input.getDescription());</span>
+<span class="fc" id="L129">        product.setImageUrl(input.getImageUrl());</span>
+<span class="fc" id="L130">        product.setMinPrice(input.getMinPrice());</span>
+<span class="fc" id="L131">        product.setMaxPrice(input.getMaxPrice());</span>
+        // Stock is changed through the inventory operation, never mass-assigned from an edit form.
+<span class="fc" id="L133">        long reserved = reservations.findByProductIdAndCancelledFalseAndConfirmedFalseOrderByIdAsc(product.getId())</span>
+<span class="fc" id="L134">                .stream().mapToLong(Reservation::getQuantity).sum();</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        BusinessException.require(input.getReservationLimit() &gt;= reserved, &quot;计划不能低于当前有效预约总量&quot;);</span>
+<span class="fc" id="L136">        product.setReservationLimit(input.getReservationLimit());</span>
+<span class="fc bfc" id="L137" title="All 4 branches covered.">        if (changed &amp;&amp; (product.getStatus() == ProductStatus.ON_SALE</span>
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">                || product.getStatus() == ProductStatus.SOLD_OUT)) {</span>
+<span class="fc" id="L139">            validate(product);</span>
+<span class="fc" id="L140">            product.setStatus(ProductStatus.PENDING_REVIEW);</span>
+<span class="fc" id="L141">            product.setReviewNote(&quot;关键字段修改，等待复审&quot;);</span>
+        }
+<span class="fc" id="L143">        Product saved = products.save(product);</span>
+<span class="fc" id="L144">        activities.record(username, &quot;PRODUCT&quot;, saved.getId(), &quot;SAVE&quot;, saved.getStatus().name());</span>
+<span class="fc" id="L145">        return saved;</span>
+    }
+
+    public void submit(String username, Long id) {
+<span class="fc" id="L149">        Product product = locked(id);</span>
+<span class="fc" id="L150">        owner(accounts.current(username), product);</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        BusinessException.require(product.getStatus() == ProductStatus.DRAFT</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">                || product.getStatus() == ProductStatus.OFF_SHELF, &quot;仅草稿或普通下架商品可提交&quot;);</span>
+<span class="fc" id="L153">        validate(product);</span>
+<span class="fc" id="L154">        product.setStatus(ProductStatus.PENDING_REVIEW);</span>
+<span class="fc" id="L155">        product.setReviewNote(&quot;已提交审核&quot;);</span>
+<span class="fc" id="L156">        activities.record(username, &quot;PRODUCT&quot;, id, &quot;SUBMIT&quot;, product.getStatus().name());</span>
+<span class="fc" id="L157">    }</span>
+
+    public void audit(String username, Long id, boolean approve, String note) {
+<span class="fc" id="L160">        accounts.requireRole(accounts.current(username), &quot;ADMIN&quot;);</span>
+<span class="fc" id="L161">        Product product = locked(id);</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">        BusinessException.require(product.getStatus() == ProductStatus.PENDING_REVIEW, &quot;商品不在待审核状态&quot;);</span>
+<span class="pc bpc" id="L163" title="1 of 6 branches missed.">        BusinessException.require(approve || (note != null &amp;&amp; !note.isBlank()), &quot;驳回需填写理由&quot;);</span>
+<span class="pc bpc" id="L164" title="2 of 4 branches missed.">        BusinessException.require(note == null || note.length() &lt;= 200, &quot;审核意见不超过 200 字&quot;);</span>
+<span class="fc bfc" id="L165" title="All 4 branches covered.">        product.setStatus(approve ? (product.getStock() &gt; 0 ? ProductStatus.ON_SALE : ProductStatus.SOLD_OUT)</span>
+<span class="fc" id="L166">                : ProductStatus.DRAFT);</span>
+<span class="fc" id="L167">        product.setReviewNote(note);</span>
+<span class="fc" id="L168">        AuditSnapshot snapshot = new AuditSnapshot();</span>
+<span class="fc" id="L169">        snapshot.setProductId(id);</span>
+<span class="fc" id="L170">        snapshot.setSellerId(product.getSellerId());</span>
+<span class="fc" id="L171">        snapshot.setName(product.getName());</span>
+<span class="fc" id="L172">        snapshot.setCategory(product.getCategory());</span>
+<span class="fc" id="L173">        snapshot.setDescription(product.getDescription());</span>
+<span class="fc" id="L174">        snapshot.setConditionLabel(product.getConditionLabel());</span>
+<span class="fc" id="L175">        snapshot.setImageUrl(product.getImageUrl());</span>
+<span class="fc" id="L176">        snapshot.setPrice(product.getMinPrice());</span>
+<span class="fc" id="L177">        snapshot.setQuantity(product.getStock());</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        snapshot.setStatus(approve ? &quot;approved&quot; : &quot;rejected&quot;);</span>
+<span class="fc" id="L179">        snapshot.setNote(note);</span>
+<span class="fc" id="L180">        snapshot.setReviewedAt(java.time.Instant.now());</span>
+<span class="fc" id="L181">        snapshots.save(snapshot);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (approve) {</span>
+<span class="fc" id="L183">            product.setPublishedAt(java.time.Instant.now());</span>
+<span class="fc" id="L184">            allocateStock(product);</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">            product.setStatus(product.getStock() == 0 ? ProductStatus.SOLD_OUT : ProductStatus.ON_SALE);</span>
+        }
+<span class="fc" id="L187">        activities.record(username, &quot;PRODUCT&quot;, id, &quot;AUDIT&quot;, product.getStatus().name());</span>
+<span class="fc" id="L188">    }</span>
+
+    public void withdraw(String username, Long id) {
+<span class="fc" id="L191">        Product product = locked(id);</span>
+<span class="fc" id="L192">        owner(accounts.current(username), product);</span>
+<span class="fc" id="L193">        BusinessException.require(isPublic(product), &quot;仅公开商品可下架&quot;);</span>
+<span class="fc" id="L194">        product.setListingRevision(product.getListingRevision() + 1);</span>
+<span class="fc" id="L195">        product.setStatus(ProductStatus.OFF_SHELF);</span>
+<span class="fc" id="L196">        product.setReviewNote(&quot;卖家主动下架，再发布需审核&quot;);</span>
+<span class="fc" id="L197">        activities.record(username, &quot;PRODUCT&quot;, id, &quot;WITHDRAW&quot;, product.getStatus().name());</span>
+<span class="fc" id="L198">    }</span>
+
+    public Product detail(Long id, String username) {
+<span class="pc" id="L201">        Product product = products.findById(id).orElseThrow(() -&gt; new BusinessException(&quot;商品不存在&quot;));</span>
+<span class="pc bpc" id="L202" title="1 of 4 branches missed.">        if (!isPublic(product) || sellerBanned(product)) {</span>
+<span class="fc" id="L203">            Account actor = accounts.current(username);</span>
+<span class="pc bpc" id="L204" title="1 of 2 branches missed.">            BusinessException.require(actor.getId().equals(product.getSellerId())</span>
+<span class="pc bpc" id="L205" title="3 of 4 branches missed.">                    || (product.getStatus() != ProductStatus.DRAFT &amp;&amp; actor.getRole().equals(&quot;ADMIN&quot;)), &quot;无权查看未公开商品&quot;);</span>
+        }
+<span class="fc bfc" id="L207" title="All 2 branches covered.">        if (username != null) {</span>
+<span class="fc" id="L208">            BusinessException.require(personal.findByOwnerIdAndKindAndTargetKey(accounts.current(username).getId(),</span>
+<span class="fc" id="L209">                    &quot;BLOCK&quot;, product.getSellerId().toString()).isEmpty(), &quot;已屏蔽此卖家&quot;);</span>
+        }
+<span class="fc" id="L211">        return product;</span>
+    }
+
+    public List&lt;Product&gt; search(String keyword, String category, BigDecimal min, BigDecimal max,
+                                ProductStatus status, String sort) {
+<span class="fc" id="L216">        return searchPage(null, keyword, category, min, max, status, sort, 0).getContent();</span>
+    }
+
+    public org.springframework.data.domain.Page&lt;Product&gt; searchPage(String username, String keyword, String category,
+            BigDecimal min, BigDecimal max, ProductStatus status, String sort, int page) {
+<span class="fc" id="L221">        return searchPage(username, keyword, category, min, max, status, sort, page, CatalogFilter.none());</span>
+    }
+
+    public org.springframework.data.domain.Page&lt;Product&gt; searchPage(String username, String keyword, String category,
+            BigDecimal min, BigDecimal max, ProductStatus status, String sort, int page, CatalogFilter filter) {
+<span class="pc bpc" id="L226" title="2 of 4 branches missed.">        BusinessException.require(page &gt;= 0 &amp;&amp; page &lt;= 100000, &quot;页码无效&quot;);</span>
+<span class="pc bpc" id="L227" title="1 of 4 branches missed.">        BusinessException.require(keyword == null || keyword.length() &lt;= 100, &quot;关键词不超过100字&quot;);</span>
+<span class="pc bpc" id="L228" title="1 of 6 branches missed.">        BusinessException.require(category == null || category.isBlank() || category.matches(&quot;[^/%_]{1,50}(/[^/%_]{1,50})?&quot;), &quot;分类无效&quot;);</span>
+<span class="pc bpc" id="L229" title="1 of 4 branches missed.">        BusinessException.require(min == null || min.signum() &gt;= 0, &quot;最低价不能为负&quot;);</span>
+<span class="pc bpc" id="L230" title="1 of 4 branches missed.">        BusinessException.require(max == null || max.signum() &gt;= 0, &quot;最高价不能为负&quot;);</span>
+<span class="pc bpc" id="L231" title="2 of 6 branches missed.">        BusinessException.require(min == null || max == null || min.compareTo(max) &lt;= 0, &quot;价格区间倒置&quot;);</span>
+<span class="pc bpc" id="L232" title="5 of 6 branches missed.">        BusinessException.require(status == null || status == ProductStatus.ON_SALE</span>
+                || status == ProductStatus.SOLD_OUT, &quot;只能检索公开状态&quot;);
+<span class="fc" id="L234">        Specification&lt;Product&gt; spec = (root, query, cb) -&gt; {</span>
+<span class="fc" id="L235">            var sellers = query.subquery(Long.class);</span>
+<span class="fc" id="L236">            var seller = sellers.from(Account.class);</span>
+<span class="fc" id="L237">            sellers.select(seller.get(&quot;id&quot;)).where(cb.isFalse(seller.get(&quot;banned&quot;)));</span>
+<span class="fc" id="L238">            return cb.and(root.get(&quot;status&quot;).in(ProductStatus.ON_SALE, ProductStatus.SOLD_OUT), root.get(&quot;sellerId&quot;).in(sellers));</span>
+        };
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (username != null) {</span>
+<span class="fc" id="L241">            Long userId = accounts.current(username).getId();</span>
+<span class="fc" id="L242">            List&lt;Long&gt; blocked = personal.findByOwnerIdAndKindOrderByUpdatedAtDesc(userId, &quot;BLOCK&quot;)</span>
+<span class="fc" id="L243">                    .stream().map(PersonalEntry::getTargetId).toList();</span>
+<span class="fc bfc" id="L244" title="All 2 branches covered.">            if (!blocked.isEmpty()) {</span>
+<span class="fc" id="L245">                spec = spec.and((r, q, c) -&gt; c.not(r.get(&quot;sellerId&quot;).in(blocked)));</span>
+            }
+        }
+<span class="fc" id="L248">        spec = spec.and(filter.specification());</span>
+<span class="fc bfc" id="L249" title="All 4 branches covered.">        if (keyword != null &amp;&amp; !keyword.isBlank()) {</span>
+<span class="fc" id="L250">            String term = &quot;%&quot; + keyword.toLowerCase(java.util.Locale.ROOT).replace(&quot;%&quot;, &quot;\\%&quot;).replace(&quot;_&quot;, &quot;\\_&quot;) + &quot;%&quot;;</span>
+<span class="fc" id="L251">            spec = spec.and((r, q, c) -&gt; c.or(c.like(c.lower(r.get(&quot;name&quot;)), term, '\\'),</span>
+<span class="fc" id="L252">                    c.like(c.lower(r.get(&quot;brand&quot;)), term, '\\'), c.like(c.lower(r.get(&quot;modelName&quot;)), term, '\\')));</span>
+        }
+<span class="fc bfc" id="L254" title="All 4 branches covered.">        if (category != null &amp;&amp; !category.isBlank()) {</span>
+<span class="fc" id="L255">            spec = spec.and((r, q, c) -&gt; c.or(c.equal(r.get(&quot;category&quot;), category),</span>
+<span class="fc" id="L256">                    c.like(r.get(&quot;category&quot;), category + &quot;/%&quot;)));</span>
+        }
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (min != null) {</span>
+<span class="fc" id="L259">            spec = spec.and((r, q, c) -&gt; c.greaterThanOrEqualTo(r.get(&quot;maxPrice&quot;), min));</span>
+        }
+<span class="fc bfc" id="L261" title="All 2 branches covered.">        if (max != null) {</span>
+<span class="fc" id="L262">            spec = spec.and((r, q, c) -&gt; c.lessThanOrEqualTo(r.get(&quot;minPrice&quot;), max));</span>
+        }
+<span class="pc bpc" id="L264" title="1 of 2 branches missed.">        if (status != null) {</span>
+<span class="nc" id="L265">            spec = spec.and((r, q, c) -&gt; c.equal(r.get(&quot;status&quot;), status));</span>
+        }
+<span class="pc bpc" id="L267" title="3 of 9 branches missed.">        String field = switch (sort == null ? &quot;newest&quot; : sort) {</span>
+<span class="fc" id="L268">            case &quot;price&quot;, &quot;priceDesc&quot; -&gt; &quot;minPrice&quot;;</span>
+<span class="nc" id="L269">            case &quot;favorites&quot; -&gt; &quot;favoriteCount&quot;;</span>
+<span class="fc" id="L270">            case &quot;sales&quot; -&gt; &quot;soldQuantity&quot;;</span>
+<span class="fc" id="L271">            case &quot;reputation&quot;, &quot;positiveRate&quot; -&gt; &quot;ratingScore&quot;;</span>
+<span class="nc" id="L272">            case &quot;condition&quot; -&gt; &quot;conditionLevel&quot;;</span>
+<span class="fc" id="L273">            case &quot;newest&quot;, &quot;default&quot; -&gt; &quot;publishedAt&quot;;</span>
+<span class="pc" id="L274">            default -&gt; throw new BusinessException(&quot;排序方式无效&quot;);</span>
+        };
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        Sort order = &quot;price&quot;.equals(sort) ? Sort.by(field).ascending() : Sort.by(field).descending();</span>
+<span class="fc bfc" id="L277" title="All 4 branches covered.">        if (&quot;reputation&quot;.equals(sort) || &quot;positiveRate&quot;.equals(sort)) {</span>
+<span class="fc" id="L278">            spec = spec.and((r, q, c) -&gt; {</span>
+<span class="pc bpc" id="L279" title="1 of 2 branches missed.">                if (q.getResultType() != Long.class) {</span>
+<span class="fc" id="L280">                    var average = q.subquery(Double.class);</span>
+<span class="fc" id="L281">                    var review = average.from(Review.class);</span>
+<span class="fc" id="L282">                    average.select(c.avg(review.get(&quot;rating&quot;))).where(c.equal(review.get(&quot;recipientId&quot;), r.get(&quot;sellerId&quot;)));</span>
+<span class="fc bfc" id="L283" title="All 2 branches covered.">                    if (&quot;positiveRate&quot;.equals(sort)) {</span>
+<span class="fc" id="L284">                        var count = q.subquery(Long.class);</span>
+<span class="fc" id="L285">                        var all = count.from(Review.class);</span>
+<span class="fc" id="L286">                        count.select(c.count(all)).where(c.equal(all.get(&quot;recipientId&quot;), r.get(&quot;sellerId&quot;)));</span>
+<span class="fc" id="L287">                        var positive = q.subquery(Long.class);</span>
+<span class="fc" id="L288">                        var good = positive.from(Review.class);</span>
+<span class="fc" id="L289">                        positive.select(c.count(good)).where(c.equal(good.get(&quot;recipientId&quot;), r.get(&quot;sellerId&quot;)), c.ge(good.get(&quot;rating&quot;), 4));</span>
+<span class="fc" id="L290">                        var denominator = c.sum(count, c.&lt;Long&gt;selectCase().when(c.equal(count, 0L), 1L).otherwise(0L));</span>
+<span class="fc" id="L291">                        q.orderBy(c.desc(c.quot(c.prod(positive, 100.0), denominator)), c.desc(r.get(&quot;id&quot;)));</span>
+<span class="fc" id="L292">                    } else {</span>
+<span class="fc" id="L293">                        q.orderBy(c.desc(c.coalesce(average, 0.0)), c.desc(r.get(&quot;id&quot;)));</span>
+                    }
+                }
+<span class="fc" id="L296">                return c.conjunction();</span>
+            });
+<span class="fc" id="L298">            order = Sort.unsorted();</span>
+        } else {
+<span class="fc" id="L300">            order = order.and(Sort.by(&quot;id&quot;).descending());</span>
+        }
+<span class="fc" id="L302">        return products.findAll(spec, org.springframework.data.domain.PageRequest.of(page, 48, order));</span>
+    }
+
+    public Product locked(Long id) {
+<span class="pc" id="L306">        return products.lockById(id).orElseThrow(() -&gt; new BusinessException(&quot;商品不存在&quot;));</span>
+    }
+
+    public void allocateStock(Product product) {
+<span class="pc bpc" id="L310" title="1 of 4 branches missed.">        if (!isPublic(product) || sellerBanned(product)) {</span>
+<span class="fc" id="L311">            return;</span>
+        }
+<span class="fc" id="L313">        List&lt;Reservation&gt; queue = reservations.findByProductIdAndCancelledFalseAndConfirmedFalseOrderByIdAsc(product.getId());</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">        for (Reservation item : queue) {</span>
+<span class="fc" id="L315">            int available = product.getStock();</span>
+<span class="fc" id="L316">            int remaining = item.getQuantity() - item.getAllocated();</span>
+<span class="fc" id="L317">            int allocated = Math.min(available, remaining);</span>
+<span class="fc" id="L318">            item.setAllocated(item.getAllocated() + allocated);</span>
+<span class="fc" id="L319">            product.setStock(available - allocated);</span>
+<span class="fc" id="L320">        }</span>
+<span class="fc" id="L321">    }</span>
+
+    public void owner(Account actor, Product product) {
+<span class="fc" id="L324">        accounts.requireRole(actor, &quot;SELLER&quot;);</span>
+<span class="fc" id="L325">        BusinessException.require(actor.getId().equals(product.getSellerId()), &quot;只能管理自己的商品&quot;);</span>
+<span class="fc" id="L326">    }</span>
+
+    public boolean sellerBanned(Product product) {
+<span class="fc" id="L329">        return accountStore.findById(product.getSellerId()).map(Account::getBanned).orElse(true);</span>
+    }
+
+    public boolean isPublic(Product product) {
+<span class="fc bfc" id="L333" title="All 4 branches covered.">        return product.getStatus() == ProductStatus.ON_SALE || product.getStatus() == ProductStatus.SOLD_OUT;</span>
+    }
+
+    private void validateOptional(Product product) {
+<span class="fc bfc" id="L337" title="All 2 branches covered.">        for (String value : new String[] {product.getBrand(), product.getModelName(), product.getUsageYears(),</span>
+<span class="fc" id="L338">                product.getOriginPlace(), product.getContactChannel(), product.getShippingAddress()}) {</span>
+<span class="pc bpc" id="L339" title="3 of 4 branches missed.">            BusinessException.require(value == null || value.length() &lt;= 200, &quot;可选字段不超过200字&quot;);</span>
+        }
+<span class="fc" id="L341">        String extras = product.getExtraImages();</span>
+<span class="pc bpc" id="L342" title="3 of 4 branches missed.">        BusinessException.require(extras == null || extras.length() &lt;= 2000, &quot;附图地址过长&quot;);</span>
+<span class="pc bpc" id="L343" title="3 of 4 branches missed.">        if (extras != null &amp;&amp; !extras.isBlank()) {</span>
+<span class="nc" id="L344">            String[] urls = extras.strip().split(&quot;\\s+&quot;);</span>
+<span class="nc bnc" id="L345" title="All 2 branches missed.">            BusinessException.require(urls.length &lt;= 8, &quot;最多8张附图&quot;);</span>
+<span class="nc bnc" id="L346" title="All 2 branches missed.">            for (String url : urls) {</span>
+<span class="nc bnc" id="L347" title="All 2 branches missed.">                BusinessException.require(url.matches(&quot;https://[^\\s]+\\.(?i:png|jpg|jpeg|webp)&quot;)</span>
+<span class="nc bnc" id="L348" title="All 4 branches missed.">                        || url.matches(&quot;/media/[a-zA-Z0-9.-]+&quot;) || url.equals(&quot;/images/sample.svg&quot;)</span>
+<span class="nc bnc" id="L349" title="All 2 branches missed.">                        || url.matches(&quot;/images/lab2/(camera|headphones|keyboard|lamp)\\.svg&quot;), &quot;附图地址无效&quot;);</span>
+            }
+        }
+<span class="fc" id="L352">        String video = product.getVideoUrl();</span>
+<span class="pc bpc" id="L353" title="5 of 6 branches missed.">        BusinessException.require(video == null || video.isBlank() || video.matches(&quot;https://[^\\s]+\\.(?i:mp4|webm)&quot;)</span>
+<span class="pc bnc" id="L354" title="All 2 branches missed.">                || video.matches(&quot;/media/[a-zA-Z0-9.-]+\\.(mp4|webm)&quot;), &quot;至多一个MP4/WebM视频地址&quot;);</span>
+<span class="fc" id="L355">    }</span>
+
+    private void validate(Product product) {
+<span class="pc bpc" id="L358" title="1 of 4 branches missed.">        BusinessException.require(product.getName() != null &amp;&amp; !product.getName().isBlank(), &quot;请填写名称&quot;);</span>
+<span class="pc bpc" id="L359" title="2 of 4 branches missed.">        BusinessException.require(product.getCategory() != null &amp;&amp; product.getCategory().matches(&quot;[^/]+/[^/]+&quot;),</span>
+                &quot;分类格式为 一级/二级，例如 数码电子/相机&quot;);
+<span class="pc bpc" id="L361" title="2 of 4 branches missed.">        BusinessException.require(product.getConditionLabel() != null &amp;&amp; !product.getConditionLabel().isBlank(),</span>
+                &quot;请填写成色&quot;);
+<span class="pc bpc" id="L363" title="2 of 4 branches missed.">        BusinessException.require(product.getDescription() != null &amp;&amp; !product.getDescription().isBlank(),</span>
+                &quot;请填写描述&quot;);
+<span class="pc bpc" id="L365" title="1 of 2 branches missed.">        BusinessException.require(product.getImageUrl() != null</span>
+<span class="pc bpc" id="L366" title="1 of 2 branches missed.">                &amp;&amp; (product.getImageUrl().matches(&quot;https://[^\\s]+\\.(?i:png|jpg|jpeg|webp)&quot;)</span>
+<span class="pc bpc" id="L367" title="1 of 6 branches missed.">                || product.getImageUrl().matches(&quot;/images/lab2/(camera|headphones|keyboard|lamp)\\.svg&quot;) || product.getImageUrl().equals(&quot;/images/sample.svg&quot;) || product.getImageUrl().matches(&quot;/media/[a-zA-Z0-9.-]+&quot;)), &quot;请提供 HTTPS 图片地址或使用本地示例图&quot;);</span>
+<span class="pc bpc" id="L368" title="2 of 4 branches missed.">        BusinessException.require(product.getMinPrice() != null &amp;&amp; product.getMaxPrice() != null</span>
+<span class="pc bpc" id="L369" title="1 of 2 branches missed.">                &amp;&amp; product.getMinPrice().signum() &gt; 0</span>
+<span class="pc bpc" id="L370" title="2 of 4 branches missed.">                &amp;&amp; product.getMinPrice().scale() &lt;= 2 &amp;&amp; product.getMaxPrice().scale() &lt;= 2</span>
+<span class="pc bpc" id="L371" title="1 of 2 branches missed.">                &amp;&amp; product.getMaxPrice().compareTo(new BigDecimal(&quot;99999999&quot;)) &lt;= 0</span>
+<span class="pc bpc" id="L372" title="1 of 2 branches missed.">                &amp;&amp; product.getMinPrice().compareTo(product.getMaxPrice()) &lt;= 0, &quot;价格须为合法的正数区间，最多两位小数&quot;);</span>
+<span class="fc" id="L373">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

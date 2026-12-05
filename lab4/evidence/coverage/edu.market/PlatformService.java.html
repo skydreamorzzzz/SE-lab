@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PlatformService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">PlatformService.java</span></div><h1>PlatformService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.math.BigDecimal;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class PlatformService {
+    private final AccountService accounts;
+    private final AccountRepository store;
+    private final PlatformRuleRepository rules;
+    private final ActivityService activities;
+    private final org.springframework.security.crypto.password.PasswordEncoder encoder;
+
+    public PlatformService(AccountService accounts, AccountRepository store,
+<span class="fc" id="L17">                           PlatformRuleRepository rules, ActivityService activities, org.springframework.security.crypto.password.PasswordEncoder encoder) {</span>
+<span class="fc" id="L18">        this.accounts = accounts;</span>
+<span class="fc" id="L19">        this.store = store;</span>
+<span class="fc" id="L20">        this.rules = rules;</span>
+<span class="fc" id="L21">        this.activities = activities;</span>
+<span class="fc" id="L22">        this.encoder = encoder;</span>
+<span class="fc" id="L23">    }</span>
+
+    public void requireSuper(String username) {
+<span class="fc" id="L26">        Account actor = accounts.current(username);</span>
+<span class="fc" id="L27">        accounts.requireRole(actor, &quot;ADMIN&quot;);</span>
+<span class="fc" id="L28">        BusinessException.require(actor.getSuperAdmin(), &quot;仅超级管理员可管理平台规则和管理员&quot;);</span>
+<span class="fc" id="L29">    }</span>
+
+    public void configure(String username, BigDecimal commission, BigDecimal promotion) {
+<span class="fc" id="L32">        requireSuper(username);</span>
+<span class="pc bpc" id="L33" title="2 of 4 branches missed.">        BusinessException.require(commission != null &amp;&amp; commission.signum() &gt;= 0</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">                &amp;&amp; commission.compareTo(BigDecimal.ONE) &lt;= 0, &quot;抽成比例为 0–1&quot;);</span>
+<span class="pc bpc" id="L35" title="2 of 4 branches missed.">        BusinessException.require(promotion != null &amp;&amp; promotion.signum() &gt;= 0</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">                &amp;&amp; promotion.compareTo(new BigDecimal(&quot;0.9&quot;)) &lt;= 0, &quot;促销折扣比例为 0–0.9&quot;);</span>
+<span class="fc" id="L37">        PlatformRule rule = rules.locked().orElseGet(() -&gt; rules.save(new PlatformRule()));</span>
+<span class="fc" id="L38">        rule.setCommissionRate(commission);</span>
+<span class="fc" id="L39">        rule.setPromotionRate(promotion);</span>
+<span class="fc" id="L40">        activities.record(username, &quot;PLATFORM&quot;, 1L, &quot;RULES&quot;, &quot;UPDATED&quot;);</span>
+<span class="fc" id="L41">    }</span>
+
+    public void createAdmin(String username, String name, String password) {
+<span class="nc" id="L44">        requireSuper(username);</span>
+<span class="nc bnc" id="L45" title="All 4 branches missed.">        BusinessException.require(name != null &amp;&amp; name.matches(&quot;[a-zA-Z0-9_]{3,40}&quot;), &quot;用户名格式无效&quot;);</span>
+<span class="nc" id="L46">        AccountService.validatePassword(password);</span>
+<span class="nc" id="L47">        BusinessException.require(store.findByUsername(name).isEmpty(), &quot;账户已存在&quot;);</span>
+        // Reuse the registration encoder without exposing its hash configuration to the controller.
+<span class="nc" id="L49">        store.save(new Account(name, encoder.encode(password), &quot;ADMIN&quot;));</span>
+<span class="nc" id="L50">        activities.record(username, &quot;PLATFORM&quot;, 1L, &quot;CREATE_ADMIN&quot;, name);</span>
+<span class="nc" id="L51">    }</span>
+
+    public void adminStatus(String username, String target, boolean disabled) {
+<span class="nc" id="L54">        requireSuper(username);</span>
+<span class="nc" id="L55">        Account admin = accounts.current(target);</span>
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        BusinessException.require(admin.getRole().equals(&quot;ADMIN&quot;) &amp;&amp; !admin.getSuperAdmin(), &quot;只能调整普通管理员&quot;);</span>
+<span class="nc" id="L57">        admin.setBanned(disabled);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        activities.record(username, &quot;ACCOUNT&quot;, admin.getId(), &quot;ADMIN_STATUS&quot;, disabled ? &quot;DISABLED&quot; : &quot;ENABLED&quot;);</span>
+<span class="nc" id="L59">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

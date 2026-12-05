@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: edu.market.MarketplaceTest
+-------------------------------------------------------------------------------
+Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.968 s -- in edu.market.MarketplaceTest

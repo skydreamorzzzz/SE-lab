@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatisticsService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">StatisticsService.java</span></div><h1>StatisticsService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.math.BigDecimal;
+import jakarta.persistence.EntityManager;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+@Service
+@Transactional(readOnly = true)
+public class StatisticsService {
+    private final AccountService accounts;
+    private final EntityManager entityManager;
+<span class="fc" id="L15">    public StatisticsService(AccountService accounts, EntityManager entityManager) {</span>
+<span class="fc" id="L16">        this.accounts = accounts;</span>
+<span class="fc" id="L17">        this.entityManager = entityManager;</span>
+<span class="fc" id="L18">    }</span>
+    public Summary summary(String username, LocalDate from, LocalDate until) {
+<span class="fc" id="L20">        accounts.requireRole(accounts.current(username), &quot;ADMIN&quot;);</span>
+<span class="pc bpc" id="L21" title="3 of 6 branches missed.">        BusinessException.require(from != null &amp;&amp; until != null &amp;&amp; !from.isAfter(until), &quot;日期区间无效&quot;);</span>
+<span class="fc" id="L22">        Instant start = from.atStartOfDay(ZoneId.of(&quot;Asia/Shanghai&quot;)).toInstant();</span>
+<span class="fc" id="L23">        Instant end = until.plusDays(1).atStartOfDay(ZoneId.of(&quot;Asia/Shanghai&quot;)).toInstant();</span>
+<span class="fc" id="L24">        Object[] row = entityManager.createQuery(&quot;select count(o), sum(o.quantity), sum(o.total) from PurchaseOrder o &quot;</span>
+                + &quot;where o.status = :status and coalesce(o.completedAt, o.createdAt) &gt;= :start &quot;
+                + &quot;and coalesce(o.completedAt, o.createdAt) &lt; :end&quot;, Object[].class)
+<span class="fc" id="L27">                .setParameter(&quot;status&quot;, OrderStatus.COMPLETED).setParameter(&quot;start&quot;, start).setParameter(&quot;end&quot;, end).getSingleResult();</span>
+<span class="fc" id="L28">        long count = ((Number) row[0]).longValue();</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        if (count == 0) {</span>
+<span class="fc" id="L30">            return new Summary(&quot;0&quot;, 0L, BigDecimal.ZERO, false);</span>
+        }
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (count &lt; 5) {</span>
+<span class="fc" id="L33">            return new Summary(&quot;1–4（低样本合并）&quot;, null, null, true);</span>
+        }
+<span class="nc" id="L35">        return new Summary(Long.toString(count), ((Number) row[1]).longValue(), (BigDecimal) row[2], false);</span>
+    }
+<span class="fc" id="L37">    public record Summary(String orderRange, Long quantity, BigDecimal gross, boolean suppressed) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

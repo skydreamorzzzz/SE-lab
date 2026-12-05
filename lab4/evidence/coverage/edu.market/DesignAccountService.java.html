@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DesignAccountService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">DesignAccountService.java</span></div><h1>DesignAccountService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class DesignAccountService {
+    private final AccountService accounts;
+    private final PersonalService personal;
+    private final ProductRepository products;
+    private final PurchaseOrderRepository orders;
+    private final BargainRepository bargains;
+    private final ModerationRepository cases;
+    private final AccountRepository accountStore;
+    private final DesignViewService design;
+    private final jakarta.persistence.EntityManager database;
+
+    public DesignAccountService(AccountService accounts, PersonalService personal, ProductRepository products,
+            PurchaseOrderRepository orders, BargainRepository bargains, ModerationRepository cases, AccountRepository accountStore,
+<span class="fc" id="L26">            DesignViewService design, jakarta.persistence.EntityManager database) {</span>
+<span class="fc" id="L27">        this.accounts = accounts;</span>
+<span class="fc" id="L28">        this.personal = personal;</span>
+<span class="fc" id="L29">        this.products = products;</span>
+<span class="fc" id="L30">        this.orders = orders;</span>
+<span class="fc" id="L31">        this.bargains = bargains;</span>
+<span class="fc" id="L32">        this.cases = cases;</span>
+<span class="fc" id="L33">        this.accountStore = accountStore;</span>
+<span class="fc" id="L34">        this.design = design;</span>
+<span class="fc" id="L35">        this.database = database;</span>
+<span class="fc" id="L36">    }</span>
+
+    public Map&lt;String, Object&gt; profile(String username) {
+<span class="fc" id="L39">        Account actor = accounts.current(username);</span>
+<span class="fc" id="L40">        var result = new LinkedHashMap&lt;String, Object&gt;();</span>
+<span class="fc" id="L41">        result.put(&quot;name&quot;, actor.getDisplayName());</span>
+<span class="fc" id="L42">        result.put(&quot;city&quot;, text(actor.getCity()));</span>
+<span class="fc" id="L43">        result.put(&quot;bio&quot;, text(actor.getBio()));</span>
+<span class="fc" id="L44">        result.put(&quot;address&quot;, text(actor.getAddress()));</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">        result.put(&quot;role&quot;, actor.getTrader() ? &quot;普通用户（可买卖）&quot; : &quot;管理员&quot;);</span>
+<span class="fc" id="L46">        result.put(&quot;banned&quot;, actor.getBanned());</span>
+<span class="fc" id="L47">        result.put(&quot;metric&quot;, design.metrics(Set.of(actor.getId())).get(actor.getId()));</span>
+<span class="fc" id="L48">        var counts = new LinkedHashMap&lt;String, Integer&gt;();</span>
+<span class="fc" id="L49">        var records = new LinkedHashMap&lt;String, List&lt;Row&gt;&gt;();</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        for (String kind : List.of(&quot;FAVORITE&quot;, &quot;VIEW&quot;, &quot;FOLLOW&quot;, &quot;BLOCK&quot;)) {</span>
+<span class="fc" id="L51">            var entries = personal.list(username, kind);</span>
+<span class="fc" id="L52">            counts.put(kind, entries.size());</span>
+<span class="fc" id="L53">            records.put(kind, entries.stream().map(entry -&gt; {</span>
+<span class="pc bpc" id="L54" title="2 of 4 branches missed.">                if (kind.equals(&quot;FOLLOW&quot;) || kind.equals(&quot;BLOCK&quot;)) {</span>
+<span class="nc" id="L55">                    String name = accountStore.findById(entry.getTargetId()).map(Account::getDisplayName).orElse(&quot;账户已移除&quot;);</span>
+<span class="nc" id="L56">                    return new Row(name, &quot;卖家 #&quot; + entry.getTargetId(), &quot;查看&quot;, &quot;/sellers/&quot; + entry.getTargetId());</span>
+                }
+<span class="fc" id="L58">                Product product = products.findById(entry.getTargetId()).orElse(null);</span>
+<span class="pc bpc" id="L59" title="4 of 6 branches missed.">                boolean visible = product != null &amp;&amp; (product.getStatus() == ProductStatus.ON_SALE || product.getStatus() == ProductStatus.SOLD_OUT);</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">                return new Row(visible ? product.getName() : &quot;商品 #&quot; + entry.getTargetId(),</span>
+<span class="pc bpc" id="L61" title="3 of 6 branches missed.">                        visible ? product.getStatus().getLabel() : &quot;当前不可公开浏览&quot;, visible ? &quot;查看详情&quot; : &quot;查看记录&quot;, visible ? &quot;/products/&quot; + entry.getTargetId() : &quot;/personal?kind=&quot; + kind);</span>
+<span class="fc" id="L62">            }).toList());</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">        records.put(&quot;LISTINGS&quot;, products.findBySellerIdOrderByIdDesc(actor.getId()).stream().map(p -&gt;</span>
+<span class="pc bnc" id="L65" title="All 2 branches missed.">                new Row(text(p.getName()).isBlank() ? &quot;未命名草稿&quot; : p.getName(), p.getStatus().getLabel() + &quot; · 库存 &quot; + p.getStock(), &quot;管理商品&quot;, &quot;/seller/products&quot;)).toList());</span>
+<span class="fc" id="L66">        var allOrders = orders.findByBuyerIdOrSellerIdOrderByIdDesc(actor.getId(), actor.getId());</span>
+<span class="pc" id="L67">        records.put(&quot;SOLD&quot;, allOrders.stream().filter(o -&gt; o.getSellerId().equals(actor.getId())).map(this::orderRow).toList());</span>
+<span class="pc" id="L68">        records.put(&quot;BOUGHT&quot;, allOrders.stream().filter(o -&gt; o.getBuyerId().equals(actor.getId())).map(this::orderRow).toList());</span>
+<span class="fc" id="L69">        var messages = new ArrayList&lt;Row&gt;();</span>
+<span class="fc" id="L70">        allOrders.stream().limit(20).map(this::orderRow).forEach(messages::add);</span>
+<span class="fc" id="L71">        bargains.findByBuyerIdOrSellerIdOrderByIdDesc(actor.getId(), actor.getId()).stream().limit(20).forEach(b -&gt;</span>
+<span class="nc" id="L72">                messages.add(new Row(&quot;议价 #&quot; + b.getId(), b.getStatus() + &quot; · ¥&quot; + b.getPrice(), &quot;查看议价&quot;, &quot;/bargains&quot;)));</span>
+<span class="fc" id="L73">        cases.findByAuthorIdOrderByIdDesc(actor.getId()).stream().limit(20).forEach(c -&gt;</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">                messages.add(new Row((c.getKind().equals(&quot;APPEAL&quot;) ? &quot;申诉 #&quot; : &quot;举报 #&quot;) + c.getId(), c.getStatus() + &quot; &quot; + text(c.getFeedback()), &quot;查看反馈&quot;, &quot;/moderation&quot;)));</span>
+<span class="fc" id="L75">        database.createQuery(&quot;select c from ProductComment c where c.authorId = :id and c.reply is not null order by c.repliedAt desc&quot;, ProductComment.class)</span>
+<span class="fc" id="L76">                .setParameter(&quot;id&quot;, actor.getId()).setMaxResults(20).getResultList().forEach(c -&gt;</span>
+<span class="nc" id="L77">                        messages.add(new Row(&quot;卖家回复 · 商品 #&quot; + c.getProductId(), c.getReply(), &quot;查看留言&quot;, &quot;/products/&quot; + c.getProductId())));</span>
+<span class="fc" id="L78">        records.put(&quot;MESSAGES&quot;, messages);</span>
+<span class="fc" id="L79">        result.put(&quot;counts&quot;, counts);</span>
+<span class="fc" id="L80">        result.put(&quot;records&quot;, records);</span>
+<span class="fc" id="L81">        return result;</span>
+    }
+
+    @Transactional
+    public void update(String username, String name, String address, String city, String bio) {
+<span class="pc bpc" id="L86" title="4 of 8 branches missed.">        BusinessException.require(city != null &amp;&amp; city.length() &lt;= 40 &amp;&amp; bio != null &amp;&amp; bio.length() &lt;= 200, &quot;地区不超过40字，简介不超过200字&quot;);</span>
+<span class="fc" id="L87">        accounts.profile(username, name, address);</span>
+<span class="fc" id="L88">        Account actor = accounts.current(username);</span>
+<span class="fc" id="L89">        actor.setCity(city.strip());</span>
+<span class="fc" id="L90">        actor.setBio(bio.strip());</span>
+<span class="fc" id="L91">    }</span>
+
+    private Row orderRow(PurchaseOrder order) {
+<span class="nc" id="L94">        return new Row(order.getProductName(), &quot;订单 #&quot; + order.getId() + &quot; · &quot; + order.getStatus().getLabel(), &quot;查看订单&quot;, &quot;/orders/&quot; + order.getId());</span>
+    }
+
+    private String text(String value) {
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        return value == null ? &quot;&quot; : value;</span>
+    }
+
+<span class="fc" id="L101">    public record Row(String title, String description, String action, String url) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

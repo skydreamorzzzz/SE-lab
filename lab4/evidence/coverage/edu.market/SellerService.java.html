@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SellerService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">SellerService.java</span></div><h1>SellerService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class SellerService {
+    private final AccountRepository accounts;
+    private final ProductRepository products;
+    private final ReviewRepository reviews;
+
+<span class="fc" id="L14">    public SellerService(AccountRepository accounts, ProductRepository products, ReviewRepository reviews) {</span>
+<span class="fc" id="L15">        this.accounts = accounts;</span>
+<span class="fc" id="L16">        this.products = products;</span>
+<span class="fc" id="L17">        this.reviews = reviews;</span>
+<span class="fc" id="L18">    }</span>
+
+    public SellerCard profile(Long id) {
+<span class="nc" id="L21">        Account seller = accounts.findById(id).orElseThrow(() -&gt; new BusinessException(&quot;卖家不存在&quot;));</span>
+<span class="nc bnc" id="L22" title="All 2 branches missed.">        BusinessException.require(!seller.getBanned(), &quot;卖家已封禁&quot;);</span>
+<span class="nc" id="L23">        BusinessException.require(seller.getTrader(), &quot;该用户不是卖家&quot;);</span>
+<span class="nc" id="L24">        List&lt;Review&gt; received = reviews.findByRecipientIdOrderByIdDesc(id);</span>
+<span class="nc" id="L25">        double average = received.stream().mapToInt(Review::getRating).average().orElse(0);</span>
+<span class="nc bnc" id="L26" title="All 2 branches missed.">        long positive = received.stream().filter(r -&gt; r.getRating() &gt;= 4).count();</span>
+<span class="nc" id="L27">        List&lt;Product&gt; listings = products.findBySellerIdOrderByIdDesc(id).stream()</span>
+<span class="nc bnc" id="L28" title="All 4 branches missed.">                .filter(p -&gt; p.getStatus() == ProductStatus.ON_SALE || p.getStatus() == ProductStatus.SOLD_OUT)</span>
+<span class="nc" id="L29">                .toList();</span>
+<span class="nc" id="L30">        return new SellerCard(seller.getDisplayName(), received.size(), average, positive, listings,</span>
+<span class="nc" id="L31">                received.stream().limit(20).map(r -&gt; new PublicReview(r.getRating(), r.getContent())).toList());</span>
+    }
+
+<span class="nc" id="L34">    public record PublicReview(int rating, String content) {</span>
+    }
+
+<span class="nc" id="L37">    public record SellerCard(String displayName, int reviewCount, double averageRating, long positiveCount,</span>
+                             List&lt;Product&gt; listings, List&lt;PublicReview&gt; recentReviews) {
+        public String formattedRating() {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            return reviewCount == 0 ? &quot;暂无评分&quot; : String.format(java.util.Locale.ROOT, &quot;%.1f / 5&quot;, averageRating);</span>
+        }
+
+        public String positiveRate() {
+<span class="nc bnc" id="L44" title="All 2 branches missed.">            if (reviewCount == 0) {</span>
+<span class="nc" id="L45">                return &quot;暂无评价&quot;;</span>
+            }
+<span class="nc" id="L47">            return String.format(java.util.Locale.ROOT, &quot;%.0f%%&quot;, 100.0 * positiveCount / reviewCount);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

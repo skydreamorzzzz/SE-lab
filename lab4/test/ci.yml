@@ -1,0 +1,60 @@
+name: Lab4 Java CI
+
+# Keep all course work on the existing main history.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            lab3/pom.xml
+            lab4/project/pom.xml
+      # Absolute latency acceptance is measured locally without instrumentation.
+      # CI always runs all unit and functional integration tests.
+      - name: Verify Lab3 functional baseline
+        working-directory: lab3
+        run: mvn -B '-Dtest=!PerformanceTest' verify
+      - name: Verify Lab4 unit and integration tests with coverage
+        working-directory: lab4/project
+        run: mvn -B -Dlab4.performance.skip=true clean verify
+      - name: Analyze application with SpotBugs and PMD
+        working-directory: lab4/project
+        run: mvn -B spotbugs:spotbugs pmd:pmd
+      - name: Analyze deliberately unsafe fixtures
+        working-directory: lab4/test/defect-fixtures
+        run: mvn -B compile spotbugs:spotbugs pmd:pmd
+      - name: Fuzz repaired coordinate calculation
+        working-directory: lab4/project
+        env:
+          JAZZER_FUZZ: '1'
+        run: mvn -B -Dtest=Lab4FuzzTest -DargLine=-XX:+EnableDynamicAgentLoading surefire:test
+      - name: Upload test and analysis evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab4-test-analysis-evidence
+          path: |
+            lab3/target/surefire-reports/
+            lab4/project/target/surefire-reports/
+            lab4/project/target/site/jacoco/
+            lab4/project/target/spotbugsXml.xml
+            lab4/project/target/pmd.xml
+            lab4/test/defect-fixtures/target/spotbugsXml.xml
+            lab4/test/defect-fixtures/target/pmd.xml

@@ -1,0 +1,61 @@
+--- lab3/src/main/java/edu/market/Geo.java
++++ lab4/project/src/main/java/edu/market/Geo.java
+@@ -14,6 +14,8 @@
+         if (latitude == null || longitude == null || targetLatitude == null || targetLongitude == null) {
+             return null;
+         }
++        validate(latitude, longitude);
++        validate(targetLatitude, targetLongitude);
+         double a = Math.toRadians(latitude);
+         double b = Math.toRadians(targetLatitude);
+         double cos = Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b)
+--- lab3/src/main/java/edu/market/MediaService.java
++++ lab4/project/src/main/java/edu/market/MediaService.java
+@@ -71,7 +71,7 @@
+     }
+ 
+     public MediaAsset metadata(String username, String name) {
+-        BusinessException.require(name.matches("[a-zA-Z0-9.-]+"), "路径无效");
++        BusinessException.require(name != null && name.matches("[a-zA-Z0-9.-]+"), "路径无效");
+         MediaAsset asset = assets.findByStoredName(name).orElseThrow(() -> new BusinessException("媒体不存在"));
+         Account viewer = username == null ? null : accounts.current(username);
+         boolean owner = viewer != null && viewer.getId().equals(asset.getOwnerId());
+@@ -83,6 +83,7 @@
+     }
+ 
+     public FileSystemResource resource(String name) {
++        BusinessException.require(name != null && name.matches("[a-zA-Z0-9.-]+"), "路径无效");
+         Path file = root.resolve(name).normalize();
+         BusinessException.require(file.startsWith(root) && Files.isRegularFile(file), "媒体不存在");
+         return new FileSystemResource(file);
+--- unsafe/DefectSamples.java
++++ fixed/DefectSamples.java
+@@ -3,23 +3,20 @@
+ import java.io.FileInputStream;
+ import java.io.IOException;
+ 
+-/** Deliberately unsafe analysis samples, excluded from the application. */
+ public final class DefectSamples {
+     private DefectSamples() { }
+ 
+     public static int nullLength(String value) {
+-        if (value == null && value.length() > 0) {
+-            return 1;
+-        }
+-        return 0;
++        return value != null && !value.isEmpty() ? 1 : 0;
+     }
+ 
+     public static int firstByte(String file) throws IOException {
+-        FileInputStream stream = new FileInputStream(file);
+-        return stream.read();
++        try (FileInputStream stream = new FileInputStream(file)) {
++            return stream.read();
++        }
+     }
+ 
+     public static boolean isAdmin(String role) {
+-        return role == "ADMIN";
++        return "ADMIN".equals(role);
+     }
+ }

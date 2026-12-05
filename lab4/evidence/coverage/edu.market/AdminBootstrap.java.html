@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminBootstrap.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">AdminBootstrap.java</span></div><h1>AdminBootstrap.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.env.Environment;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AdminBootstrap implements ApplicationRunner {
+    private final AccountRepository accounts;
+    private final PasswordEncoder encoder;
+    private final Environment environment;
+
+<span class="fc" id="L15">    public AdminBootstrap(AccountRepository accounts, PasswordEncoder encoder, Environment environment) {</span>
+<span class="fc" id="L16">        this.accounts = accounts;</span>
+<span class="fc" id="L17">        this.encoder = encoder;</span>
+<span class="fc" id="L18">        this.environment = environment;</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public void run(ApplicationArguments arguments) {
+<span class="fc" id="L23">        String superUser = environment.getProperty(&quot;MARKET_SUPER_ADMIN_USER&quot;);</span>
+<span class="fc" id="L24">        String superPassword = environment.getProperty(&quot;MARKET_SUPER_ADMIN_PASSWORD&quot;);</span>
+<span class="pc bpc" id="L25" title="5 of 6 branches missed.">        if (superUser != null &amp;&amp; superPassword != null &amp;&amp; accounts.findByUsername(superUser).isEmpty()) {</span>
+<span class="nc" id="L26">            BusinessException.require(superUser.matches(&quot;[a-zA-Z0-9_]{3,40}&quot;), &quot;超级管理员用户名格式无效&quot;);</span>
+<span class="nc" id="L27">            AccountService.validatePassword(superPassword);</span>
+<span class="nc" id="L28">            Account superAdmin = new Account(superUser, encoder.encode(superPassword), &quot;ADMIN&quot;);</span>
+<span class="nc" id="L29">            superAdmin.setSuperAdmin(true);</span>
+<span class="nc" id="L30">            accounts.save(superAdmin);</span>
+        }
+
+<span class="fc" id="L33">        String username = environment.getProperty(&quot;MARKET_ADMIN_USER&quot;);</span>
+<span class="fc" id="L34">        String password = environment.getProperty(&quot;MARKET_ADMIN_PASSWORD&quot;);</span>
+<span class="pc bpc" id="L35" title="5 of 6 branches missed.">        if (username != null &amp;&amp; password != null &amp;&amp; accounts.findByUsername(username).isEmpty()) {</span>
+<span class="nc" id="L36">            BusinessException.require(username.matches(&quot;[a-zA-Z0-9_]{3,40}&quot;), &quot;管理员用户名格式无效&quot;);</span>
+<span class="nc" id="L37">            AccountService.validatePassword(password);</span>
+<span class="nc" id="L38">            accounts.save(new Account(username, encoder.encode(password), &quot;ADMIN&quot;));</span>
+        }
+<span class="fc" id="L40">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

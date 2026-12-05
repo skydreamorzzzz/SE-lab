@@ -1,0 +1,80 @@
+[
+  {
+    "class": "edu/market/Geo",
+    "method": "validate",
+    "counters": {
+      "INSTRUCTION": {
+        "missed": 0,
+        "covered": 44
+      },
+      "BRANCH": {
+        "missed": 0,
+        "covered": 16
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 4
+      },
+      "COMPLEXITY": {
+        "missed": 0,
+        "covered": 9
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 1
+      }
+    }
+  },
+  {
+    "class": "edu/market/Geo",
+    "method": "distance",
+    "counters": {
+      "INSTRUCTION": {
+        "missed": 0,
+        "covered": 60
+      },
+      "BRANCH": {
+        "missed": 3,
+        "covered": 5
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 9
+      },
+      "COMPLEXITY": {
+        "missed": 3,
+        "covered": 2
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 1
+      }
+    }
+  },
+  {
+    "class": "edu/market/AccountService",
+    "method": "validatePassword",
+    "counters": {
+      "INSTRUCTION": {
+        "missed": 0,
+        "covered": 68
+      },
+      "BRANCH": {
+        "missed": 0,
+        "covered": 14
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 16
+      },
+      "COMPLEXITY": {
+        "missed": 0,
+        "covered": 8
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 1
+      }
+    }
+  }
+]

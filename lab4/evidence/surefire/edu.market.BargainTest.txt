@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: edu.market.BargainTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.583 s -- in edu.market.BargainTest

@@ -1,0 +1,50 @@
+-------------------------------------------------------------------------------
+Test set: edu.market.Lab4RegressionTest
+-------------------------------------------------------------------------------
+Tests run: 3, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 3.975 s <<< FAILURE! -- in edu.market.Lab4RegressionTest
+edu.market.Lab4RegressionTest.invalidDistanceMustNotBecomeZero -- Time elapsed: 0.060 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Expected edu.market.BusinessException to be thrown, but nothing was thrown.
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:73)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at edu.market.Lab4RegressionTest.invalidDistanceMustNotBecomeZero(Lab4RegressionTest.java:10)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+edu.market.Lab4RegressionTest.nullMediaNameIsBusinessError -- Time elapsed: 3.867 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <edu.market.BusinessException> but was: <java.lang.NullPointerException>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at edu.market.Lab4RegressionTest.nullMediaNameIsBusinessError(Lab4RegressionTest.java:17)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NullPointerException: Cannot invoke "String.matches(String)" because "name" is null
+	at edu.market.MediaService.metadata(MediaService.java:74)
+	at edu.market.Lab4RegressionTest.lambda$nullMediaNameIsBusinessError$1(Lab4RegressionTest.java:17)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+
+edu.market.Lab4RegressionTest.nullMediaFileIsBusinessError -- Time elapsed: 0.005 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <edu.market.BusinessException> but was: <java.lang.NullPointerException>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+	at edu.market.Lab4RegressionTest.nullMediaFileIsBusinessError(Lab4RegressionTest.java:24)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.NullPointerException
+	at java.base/java.util.Objects.requireNonNull(Objects.java:233)
+	at java.base/sun.nio.fs.WindowsFileSystem.getPath(WindowsFileSystem.java:215)
+	at java.base/java.nio.file.Path.resolve(Path.java:516)
+	at edu.market.MediaService.resource(MediaService.java:86)
+	at edu.market.Lab4RegressionTest.lambda$nullMediaFileIsBusinessError$2(Lab4RegressionTest.java:24)
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+	... 6 more
+

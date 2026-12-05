@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Activity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">Activity.java</span></div><h1>Activity.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.time.Instant;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.Column;
+
+@Entity
+public class Activity {
+    @Id
+    @GeneratedValue
+    private Long id;
+    private Instant occurredAt;
+    private String actor;
+    private String objectType;
+    @jakarta.persistence.Column(name = &quot;object_id&quot;)
+    private Long objectId;
+    private String operation;
+    @Column(length = 500)
+    private String outcome;
+
+<span class="fc" id="L23">    protected Activity() {</span>
+<span class="fc" id="L24">    }</span>
+
+<span class="fc" id="L26">    public Activity(String actor, String objectType, Long objectId, String operation, String outcome) {</span>
+<span class="fc" id="L27">        occurredAt = Instant.now();</span>
+<span class="fc" id="L28">        this.actor = actor;</span>
+<span class="fc" id="L29">        this.objectType = objectType;</span>
+<span class="fc" id="L30">        this.objectId = objectId;</span>
+<span class="fc" id="L31">        this.operation = operation;</span>
+<span class="fc" id="L32">        this.outcome = outcome;</span>
+<span class="fc" id="L33">    }</span>
+
+    public Long getId() {
+<span class="nc" id="L36">        return id;</span>
+    }
+
+    public Instant getOccurredAt() {
+<span class="nc" id="L40">        return occurredAt;</span>
+    }
+
+    public String getActor() {
+<span class="nc" id="L44">        return actor;</span>
+    }
+
+    public String getObjectType() {
+<span class="nc" id="L48">        return objectType;</span>
+    }
+
+    public Long getObjectId() {
+<span class="nc" id="L52">        return objectId;</span>
+    }
+
+    public String getOperation() {
+<span class="nc" id="L56">        return operation;</span>
+    }
+
+    public String getOutcome() {
+<span class="nc" id="L60">        return outcome;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

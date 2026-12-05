@@ -1,0 +1,100 @@
+{
+  "name": "Lab4 Java CI",
+  "event": "push",
+  "branch": "main",
+  "commit_sha": "d2b201be3cbda35567eaca040bce02002e400f26",
+  "run_id": 47521263493,
+  "run_number": 2,
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/skydreamorzzzz/SE-lab/actions/runs/47521263493",
+  "jobs": [
+    {
+      "id": 145677938443,
+      "name": "build-and-test",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 47521263493,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Set up Java 21",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify Lab3 functional baseline",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Verify Lab4 unit and integration tests with coverage",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Analyze application with SpotBugs and PMD",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Analyze deliberately unsafe fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Fuzz repaired coordinate calculation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Upload test and analysis evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Set up Java 21",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Post Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    }
+  ],
+  "source": "GitHub connector API, checked 2026-12-05",
+  "screenshot": [
+    "github-actions-overview.png",
+    "github-actions-success.png"
+  ]
+}

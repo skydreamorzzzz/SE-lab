@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModerationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">ModerationController.java</span></div><h1>ModerationController.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.security.Principal;
+import java.time.Instant;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+@Controller
+public class ModerationController {
+    private final AccountService accounts;
+    private final ModerationService service;
+    private final ModerationRepository cases;
+<span class="fc" id="L16">    public ModerationController(AccountService accounts, ModerationService service, ModerationRepository cases) {</span>
+<span class="fc" id="L17">        this.accounts = accounts;</span>
+<span class="fc" id="L18">        this.service = service;</span>
+<span class="fc" id="L19">        this.cases = cases;</span>
+<span class="fc" id="L20">    }</span>
+    @GetMapping(&quot;/moderation&quot;)
+    String page(Principal principal, Model model) {
+<span class="fc" id="L23">        Account actor = accounts.current(principal.getName());</span>
+<span class="fc" id="L24">        model.addAttribute(&quot;viewer&quot;, actor);</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        model.addAttribute(&quot;cases&quot;, actor.getRole().equals(&quot;ADMIN&quot;) ? cases.findAllByOrderByIdDesc()</span>
+<span class="fc" id="L26">                : cases.findByAuthorIdOrderByIdDesc(actor.getId()));</span>
+<span class="fc" id="L27">        return &quot;moderation&quot;;</span>
+    }
+    @PostMapping(&quot;/moderation/submit&quot;)
+    String submit(Principal principal, @RequestParam String kind, @RequestParam String type,
+                  @RequestParam Long target, @RequestParam String reason,
+                  @RequestParam(defaultValue = &quot;&quot;) String image) {
+<span class="nc bnc" id="L33" title="All 4 branches missed.">        switch (kind) {</span>
+<span class="nc" id="L34">            case &quot;REPORT&quot; -&gt; service.report(principal.getName(), type, target, reason, image, Instant.now());</span>
+<span class="nc" id="L35">            case &quot;APPEAL&quot; -&gt; service.appeal(principal.getName(), type, target, reason);</span>
+<span class="nc" id="L36">            case &quot;PUNISH&quot; -&gt; service.punish(principal.getName(), type, target, reason);</span>
+<span class="nc" id="L37">            default -&gt; throw new BusinessException(&quot;操作类型无效&quot;);</span>
+        }
+<span class="nc" id="L39">        return &quot;redirect:/moderation&quot;;</span>
+    }
+    @PostMapping(&quot;/moderation/decide&quot;)
+    String decide(Principal principal, @RequestParam Long id, @RequestParam boolean accept, @RequestParam String feedback) {
+<span class="nc" id="L43">        service.decide(principal.getName(), id, accept, feedback);</span>
+<span class="nc" id="L44">        return &quot;redirect:/moderation&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

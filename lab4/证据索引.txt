@@ -1,0 +1,78 @@
+实验四证据索引与终稿配图建议
+日期：2026-12-05
+目录中的路径均相对lab4。原始记录保留，截图仅辅助阅读。
+
+1. 软件分析
+analyze/SpotBugs/raw/project-before.xml：基线项目36条原始告警，未将全部告警认定为缺陷。
+analyze/SpotBugs/raw/fixtures-before.xml：植入样例5条告警，抽取3种类型。
+analyze/SpotBugs/raw/fixtures-after.xml：植入修复样例0条。
+analyze/PMD/raw/project-before.xml：选定规则对基线项目0条。
+analyze/PMD/raw/fixtures-before.xml、fixtures-after.xml：植入样例3条、修复样例0条。
+analyze/*/true_positive.json、false_positive.json：每工具最多5条抽样判定，含位置、CWE、理由、证据。
+analyze/ChatGPT/prompt.txt、results.txt：本会话分析上下文和结论。
+analyze/comparison.json：样本统计。SpotBugs 3TP/2FP、PMD 3TP/0FP、模型5TP/0FP。
+evidence/project-analysis-before.log、project-analysis-after.log、fixtures-analysis.log、fixtures-fixed-analysis.log：真实命令日志。
+
+2. 单元测试和覆盖率
+test/unit-cases.csv：12个密码边界用例的输入、预期和实际结果。
+evidence/coverage-password.png：JaCoCo真实页面截图。请引用validatePassword一行：行16/16、分支14/14。
+evidence/coverage/edu.market/AccountService.html：可直接打开的完整覆盖率页面。
+evidence/coverage/jacoco.xml、coverage-summary.json：机器可核验数据。
+evidence/surefire/TEST-edu.market.Lab4BoundaryTest.xml：13次执行（密码12次+坐标1次）。
+evidence/test-summary.json：最终66次测试，0失败、0错误、0跳过。包含参数化和语料回归。
+evidence/checkstyle-result.xml：Checkstyle结果；verify-after.log包含0违规和BUILD SUCCESS。
+
+3. 至少五模块的集成测试
+project/src/test/java/edu/market/Lab4IntegrationTest.java：账户、商品、交易、评价、财务、审计6模块。
+evidence/surefire/TEST-edu.market.Lab4IntegrationTest.xml：1组完整流程通过。
+流程：注册→发布审核补货→下单付款发货收货→评价结算→退货退款→库存恢复和结算冲销。
+
+4. 模糊测试及崩溃复放
+project/src/test/java/edu/market/Lab4FuzzTest.java：Jazzer目标和断言。
+test/crashes/crash-adc83b19e793491b1c6ea0fd8b46cd9f32e592fc：真实崩溃输入，1字节0a。
+test/crashes/manifest.json：字节内容和SHA-256。
+evidence/fuzz-before.log：修复前发现断言失败；种子3015006217、2次运行、Base64 Cg==。
+evidence/fuzz-replay-before.log：修复前使用保存输入再次失败。
+project/src/test/resources/edu/market/Lab4FuzzTestInputs：保留原崩溃回归语料。
+evidence/fuzz-after.log：修复后约20秒模糊测试成功，4041636次运行，cov=43、ft=50。
+Java断言失败是此处的fuzz finding，不能写成JVM段错误。
+
+5. 修复
+evidence/before/Geo.java、MediaService.java：原始缺陷代码。
+evidence/regression-before.log、before/surefire：修复前3个回归全部失败。
+evidence/surefire/TEST-edu.market.Lab4RegressionTest.xml：修复后3个回归全部通过。
+evidence/fixes.patch：3处真实项目修复以及3个植入样例修复的完整差异。
+test/defect-fixtures与test/fixed-fixtures：隔离的故障/修复对照，不进入应用。
+
+6. CI——已完成真实远程运行，建议两张原图一起引用
+evidence/github-actions-overview.png：工作流名、push、main、d2b201b、Success和绿色作业对勾。
+evidence/github-actions-success.png：同次build-and-test中全部步骤的成功对勾。
+GitHub网页主题中部分步骤对勾呈灰色；以API的success状态核对，不修改截图颜色。
+evidence/ci-status.json：运行2、事件push、提交SHA、每一步success的API原始结构。
+evidence/ci-success-excerpt.log：成功CI测试、扫描、模糊测试的日志摘录。
+test/ci.yml：实际仓库根目录.github/workflows/ci.yml的归档副本，完整内容也写入TXT初稿。
+运行链接：https://github.com/skydreamorzzzz/SE-lab/actions/runs/47521263493
+步骤链接：https://github.com/skydreamorzzzz/SE-lab/actions/runs/47521263493/job/145677938443
+首次失败已保留：evidence/ci-first-failure.log，原lab3共享运行器搜索P95 302.98ms超过300ms。
+最终CI执行全部单元/功能集成测试；硬件相关性能/备份验收在本机完整verify执行，未改原阈值。
+CI 41个lab3功能测试、60个lab4功能/回归执行均通过；之后单独fuzz通过。和本机66次不采用同一语料/性能口径。
+
+7. 性能验证和失败尝试
+evidence/verify-after.log：本机最终完整验证成功（功能/语料64次+性能/备份2次）。
+evidence/performance-results.json：最终P95列表137.60ms、搜索105.26ms、下单127.97ms、付款59.92ms。
+evidence/verify-first-attempt.log、verify-second-attempt.log：插桩影响下的失败尝试。
+evidence/performance-instrumented.json、performance-uninstrumented.log：对照验证，不删除失败数据。
+
+8. Git与复现
+evidence/git-delivery.txt：分支、提交、继承关系及远程同步核查。
+test/reproduce.ps1：verify/analyze/fuzz/collect/replay-before模式；先verify再fuzz，最后collect。
+test/collect_evidence.py：从真实XML提取数据，重复运行会更新覆盖率与测试快照。
+test/capture-evidence.cjs：本机Playwright/Chrome真实页面截图脚本。
+evidence/SHA256SUMS.txt：材料哈希清单，不含自身及构建缓存。
+
+9. 终稿还需要本人完成
+核查和修改“实验四报告文案初稿.txt”，补充本人过程与心得，排版导出实验报告.pdf。
+按课程要求建立实验4_241220086_唐天洋目录，放入PDF及project/analyze/test，可附evidence。
+使用test/package_submission.py打包；没有最终PDF时只生成标记为初稿的材料包，不冒充正式提交。
+教师示例中的CppCheck/ESBMC改为实际使用的SpotBugs/PMD，报告明确PMD替代形式化工具的原因。
+GitHub成功截图已齐备，不需要重新制作或伪造截图。

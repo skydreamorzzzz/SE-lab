@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PublishingService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">PublishingService.java</span></div><h1>PublishingService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class PublishingService {
+    private final ProductService products;
+    private final TradingService trading;
+
+<span class="fc" id="L12">    public PublishingService(ProductService products, TradingService trading) {</span>
+<span class="fc" id="L13">        this.products = products;</span>
+<span class="fc" id="L14">        this.trading = trading;</span>
+<span class="fc" id="L15">    }</span>
+
+    public Product save(String username, Long id, Product input, int stock, int expectedStock,
+                        long expectedRevision, boolean publish) {
+<span class="pc bpc" id="L19" title="2 of 4 branches missed.">        BusinessException.require(stock &gt;= 0 &amp;&amp; stock &lt;= 1000000, &quot;库存必须为0–1000000的整数&quot;);</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        if (id != null) {</span>
+<span class="fc" id="L21">            Product current = products.locked(id);</span>
+<span class="pc bpc" id="L22" title="1 of 4 branches missed.">            BusinessException.require(current.getStock() == expectedStock &amp;&amp; current.getListingRevision() == expectedRevision,</span>
+                    &quot;商品或库存已发生变化，请重新打开编辑页后保存&quot;);
+        }
+<span class="fc" id="L25">        Product product = products.save(username, id, input);</span>
+<span class="fc bfc" id="L26" title="All 2 branches covered.">        if (stock != product.getStock()) {</span>
+<span class="fc" id="L27">            trading.inventory(username, product.getId(), stock - product.getStock());</span>
+        }
+<span class="pc bpc" id="L29" title="3 of 6 branches missed.">        if (publish &amp;&amp; (product.getStatus() == ProductStatus.DRAFT || product.getStatus() == ProductStatus.OFF_SHELF)) {</span>
+<span class="fc" id="L30">            products.submit(username, product.getId());</span>
+        }
+<span class="fc" id="L32">        return product;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

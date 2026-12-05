@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PersonalEntry.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">PersonalEntry.java</span></div><h1>PersonalEntry.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Column;
+import java.time.Instant;
+
+@jakarta.persistence.Table(uniqueConstraints = @jakarta.persistence.UniqueConstraint(columnNames = {&quot;ownerId&quot;, &quot;kind&quot;, &quot;targetKey&quot;}))
+@Entity
+
+<span class="fc" id="L12">public class PersonalEntry {</span>
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = &quot;owner_id&quot;, insertable = false, updatable = false)
+    private Account ownerIdReference;
+    @Id
+    @GeneratedValue
+    private Long id;
+    @jakarta.persistence.Basic(optional = false)
+    @jakarta.persistence.Column(name = &quot;owner_id&quot;)
+    private Long ownerId;
+    @Column(length = 2000)
+    private String kind;
+    @Column(length = 2000)
+    private String targetKey;
+    @jakarta.persistence.Column(name = &quot;target_id&quot;)
+    private Long targetId;
+    private int quantity;
+    @Column(length = 2000)
+    private String groupName;
+    private Instant updatedAt;
+
+    public Long getId() {
+<span class="fc" id="L34">        return id;</span>
+    }
+
+    public Long getOwnerId() {
+<span class="fc" id="L38">        return ownerId;</span>
+    }
+
+    public void setOwnerId(Long value) {
+<span class="fc" id="L42">        ownerId = value;</span>
+<span class="fc" id="L43">    }</span>
+
+    public String getKind() {
+<span class="fc" id="L46">        return kind;</span>
+    }
+
+    public void setKind(String value) {
+<span class="fc" id="L50">        kind = value;</span>
+<span class="fc" id="L51">    }</span>
+
+    public String getTargetKey() {
+<span class="nc" id="L54">        return targetKey;</span>
+    }
+
+    public void setTargetKey(String value) {
+<span class="fc" id="L58">        targetKey = value;</span>
+<span class="fc" id="L59">    }</span>
+
+    public Long getTargetId() {
+<span class="fc" id="L62">        return targetId;</span>
+    }
+
+    public void setTargetId(Long value) {
+<span class="fc" id="L66">        targetId = value;</span>
+<span class="fc" id="L67">    }</span>
+
+    public int getQuantity() {
+<span class="fc" id="L70">        return quantity;</span>
+    }
+
+    public void setQuantity(int value) {
+<span class="fc" id="L74">        quantity = value;</span>
+<span class="fc" id="L75">    }</span>
+
+    public String getGroupName() {
+<span class="fc" id="L78">        return groupName;</span>
+    }
+
+    public void setGroupName(String value) {
+<span class="fc" id="L82">        groupName = value;</span>
+<span class="fc" id="L83">    }</span>
+
+    public Instant getUpdatedAt() {
+<span class="nc" id="L86">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(Instant value) {
+<span class="fc" id="L90">        updatedAt = value;</span>
+<span class="fc" id="L91">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

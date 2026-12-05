@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: edu.market.Lab4FuzzTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.623 s -- in edu.market.Lab4FuzzTest

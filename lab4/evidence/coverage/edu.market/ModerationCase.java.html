@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModerationCase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">ModerationCase.java</span></div><h1>ModerationCase.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Column;
+import java.time.Instant;
+import java.time.LocalDate;
+
+@Entity
+
+<span class="fc" id="L12">public class ModerationCase {</span>
+    @jakarta.persistence.ManyToOne(fetch = jakarta.persistence.FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = &quot;author_id&quot;, insertable = false, updatable = false)
+    private Account authorIdReference;
+    @Id
+    @GeneratedValue
+    private Long id;
+    @Column(length = 2000)
+    private String kind;
+    @Column(length = 2000)
+    private String targetType;
+    @jakarta.persistence.Column(name = &quot;target_id&quot;)
+    private Long targetId;
+    @jakarta.persistence.Basic(optional = false)
+    @jakarta.persistence.Column(name = &quot;author_id&quot;)
+    private Long authorId;
+    @Column(length = 2000)
+    private String reason;
+    @Column(length = 2000)
+    private String imageUrl;
+    @Column(length = 2000)
+    private String status;
+    @Column(length = 2000)
+    private String feedback;
+    private Instant createdAt;
+    private LocalDate reportDate;
+
+    public Long getId() {
+<span class="fc" id="L40">        return id;</span>
+    }
+
+    public String getKind() {
+<span class="fc" id="L44">        return kind;</span>
+    }
+
+    public void setKind(String value) {
+<span class="fc" id="L48">        kind = value;</span>
+<span class="fc" id="L49">    }</span>
+
+    public String getTargetType() {
+<span class="fc" id="L52">        return targetType;</span>
+    }
+
+    public void setTargetType(String value) {
+<span class="fc" id="L56">        targetType = value;</span>
+<span class="fc" id="L57">    }</span>
+
+    public Long getTargetId() {
+<span class="fc" id="L60">        return targetId;</span>
+    }
+
+    public void setTargetId(Long value) {
+<span class="fc" id="L64">        targetId = value;</span>
+<span class="fc" id="L65">    }</span>
+
+    public Long getAuthorId() {
+<span class="nc" id="L68">        return authorId;</span>
+    }
+
+    public void setAuthorId(Long value) {
+<span class="fc" id="L72">        authorId = value;</span>
+<span class="fc" id="L73">    }</span>
+
+    public String getReason() {
+<span class="nc" id="L76">        return reason;</span>
+    }
+
+    public void setReason(String value) {
+<span class="fc" id="L80">        reason = value;</span>
+<span class="fc" id="L81">    }</span>
+
+    public String getImageUrl() {
+<span class="nc" id="L84">        return imageUrl;</span>
+    }
+
+    public void setImageUrl(String value) {
+<span class="fc" id="L88">        imageUrl = value;</span>
+<span class="fc" id="L89">    }</span>
+
+    public String getStatus() {
+<span class="fc" id="L92">        return status;</span>
+    }
+
+    public void setStatus(String value) {
+<span class="fc" id="L96">        status = value;</span>
+<span class="fc" id="L97">    }</span>
+
+    public String getFeedback() {
+<span class="nc" id="L100">        return feedback;</span>
+    }
+
+    public void setFeedback(String value) {
+<span class="fc" id="L104">        feedback = value;</span>
+<span class="fc" id="L105">    }</span>
+
+    public Instant getCreatedAt() {
+<span class="nc" id="L108">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(Instant value) {
+<span class="fc" id="L112">        createdAt = value;</span>
+<span class="fc" id="L113">    }</span>
+
+    public LocalDate getReportDate() {
+<span class="nc" id="L116">        return reportDate;</span>
+    }
+
+    public void setReportDate(LocalDate value) {
+<span class="fc" id="L120">        reportDate = value;</span>
+<span class="fc" id="L121">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

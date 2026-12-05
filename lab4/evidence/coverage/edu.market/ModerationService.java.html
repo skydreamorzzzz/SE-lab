@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModerationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">marketplace</a> &gt; <a href="index.source.html" class="el_package">edu.market</a> &gt; <span class="el_source">ModerationService.java</span></div><h1>ModerationService.java</h1><pre class="source lang-java linenums">package edu.market;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class ModerationService {
+    private final AccountService accounts;
+    private final AccountRepository accountStore;
+    private final ProductService products;
+    private final ProductRepository productStore;
+    private final ModerationRepository cases;
+    private final ActivityService activities;
+
+    public ModerationService(AccountService accounts, AccountRepository accountStore, ProductService products,
+<span class="fc" id="L20">                             ProductRepository productStore, ModerationRepository cases, ActivityService activities) {</span>
+<span class="fc" id="L21">        this.accounts = accounts;</span>
+<span class="fc" id="L22">        this.accountStore = accountStore;</span>
+<span class="fc" id="L23">        this.products = products;</span>
+<span class="fc" id="L24">        this.productStore = productStore;</span>
+<span class="fc" id="L25">        this.cases = cases;</span>
+<span class="fc" id="L26">        this.activities = activities;</span>
+<span class="fc" id="L27">    }</span>
+
+    public ModerationCase report(String username, String type, Long target, String reason, String image, Instant now) {
+<span class="fc" id="L30">        Account actor = accounts.current(username);</span>
+<span class="pc bpc" id="L31" title="2 of 4 branches missed.">        BusinessException.require(!actor.getBanned() &amp;&amp; !actor.getRole().equals(&quot;ADMIN&quot;), &quot;仅正常买家或卖家可举报&quot;);</span>
+<span class="fc" id="L32">        lockTarget(type, target);</span>
+<span class="fc" id="L33">        LocalDate day = now.atZone(ZoneId.of(&quot;Asia/Shanghai&quot;)).toLocalDate();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        BusinessException.require(!cases.existsByAuthorIdAndTargetTypeAndTargetIdAndReportDateAndKind(</span>
+<span class="fc" id="L35">                actor.getId(), type, target, day, &quot;REPORT&quot;), &quot;同一对象每自然日仅可举报一次&quot;);</span>
+<span class="fc" id="L36">        ModerationCase item = create(actor, &quot;REPORT&quot;, type, target, reason);</span>
+<span class="pc bpc" id="L37" title="4 of 6 branches missed.">        BusinessException.require(image == null || image.isBlank() || image.matches(&quot;https://[^\\s]+\\.(?i:png|jpg|jpeg|webp)&quot;)</span>
+<span class="pc bnc" id="L38" title="All 2 branches missed.">                || image.matches(&quot;/media/[a-zA-Z0-9.-]+&quot;), &quot;举报图片地址格式无效&quot;);</span>
+<span class="fc" id="L39">        item.setImageUrl(image);</span>
+<span class="fc" id="L40">        item.setReportDate(day);</span>
+<span class="fc" id="L41">        return cases.save(item);</span>
+    }
+
+    public ModerationCase appeal(String username, String type, Long target, String reason) {
+<span class="fc" id="L45">        Account actor = accounts.current(username);</span>
+<span class="fc" id="L46">        lockTarget(type, target);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (type.equals(&quot;PRODUCT&quot;)) {</span>
+<span class="fc" id="L48">            Product product = products.locked(target);</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">            BusinessException.require(actor.getId().equals(product.getSellerId())</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">                    &amp;&amp; product.getStatus() == ProductStatus.VIOLATION, &quot;只可申诉自己的违规下架商品&quot;);</span>
+<span class="fc" id="L51">        } else {</span>
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">            BusinessException.require(actor.getId().equals(target) &amp;&amp; actor.getBanned(), &quot;只可申诉自己的封禁账户&quot;);</span>
+        }
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        BusinessException.require(!cases.existsByAuthorIdAndTargetTypeAndTargetIdAndKindAndStatus(</span>
+<span class="fc" id="L55">                actor.getId(), type, target, &quot;APPEAL&quot;, &quot;PENDING&quot;), &quot;已有待处理申诉&quot;);</span>
+<span class="fc" id="L56">        return cases.save(create(actor, &quot;APPEAL&quot;, type, target, reason));</span>
+    }
+
+    public void punish(String username, String type, Long target, String reason) {
+<span class="fc" id="L60">        accounts.requireRole(accounts.current(username), &quot;ADMIN&quot;);</span>
+<span class="fc" id="L61">        note(reason);</span>
+<span class="fc" id="L62">        lockTarget(type, target);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (type.equals(&quot;PRODUCT&quot;)) {</span>
+<span class="fc" id="L64">            Product product = products.locked(target);</span>
+<span class="fc" id="L65">            product.setListingRevision(product.getListingRevision() + 1);</span>
+<span class="fc" id="L66">            product.setStatus(ProductStatus.VIOLATION);</span>
+<span class="fc" id="L67">            product.setReviewNote(reason);</span>
+<span class="fc" id="L68">        } else {</span>
+<span class="fc" id="L69">            Account account = accountStore.locked(target).orElseThrow();</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            BusinessException.require(!account.getRole().equals(&quot;ADMIN&quot;), &quot;不能通过普通违规处置封禁管理员&quot;);</span>
+<span class="fc" id="L71">            account.setBanned(true);</span>
+        }
+<span class="fc" id="L73">        activities.record(username, type, target, &quot;PUNISH&quot;, reason);</span>
+<span class="fc" id="L74">    }</span>
+
+    public void decide(String username, Long id, boolean accept, String feedback) {
+<span class="fc" id="L77">        accounts.requireRole(accounts.current(username), &quot;ADMIN&quot;);</span>
+<span class="pc" id="L78">        var snapshot = cases.target(id).orElseThrow(() -&gt; new BusinessException(&quot;记录不存在&quot;));</span>
+<span class="fc" id="L79">        lockTarget(snapshot.getTargetType(), snapshot.getTargetId());</span>
+        // Re-read under the shared target lock so concurrent reviewers cannot resolve the same case twice.
+<span class="fc" id="L81">        ModerationCase item = cases.locked(id).orElseThrow();</span>
+<span class="fc" id="L82">        BusinessException.require(item.getStatus().equals(&quot;PENDING&quot;), &quot;记录已处理&quot;);</span>
+<span class="fc" id="L83">        note(feedback);</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">        if (accept &amp;&amp; item.getKind().equals(&quot;APPEAL&quot;)) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (item.getTargetType().equals(&quot;PRODUCT&quot;)) {</span>
+<span class="fc" id="L86">                Product product = products.locked(item.getTargetId());</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">                BusinessException.require(product.getStatus() == ProductStatus.VIOLATION, &quot;商品不在违规下架状态&quot;);</span>
+<span class="fc" id="L88">                product.setStatus(ProductStatus.PENDING_REVIEW);</span>
+<span class="fc" id="L89">                product.setReviewNote(&quot;申诉通过，需再次审核&quot;);</span>
+<span class="fc" id="L90">            } else {</span>
+<span class="fc" id="L91">                accountStore.locked(item.getTargetId()).orElseThrow().setBanned(false);</span>
+            }
+        }
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        item.setStatus(accept ? &quot;ACCEPTED&quot; : &quot;REJECTED&quot;);</span>
+<span class="fc" id="L95">        item.setFeedback(feedback);</span>
+<span class="fc" id="L96">        activities.record(username, &quot;MODERATION&quot;, id, &quot;DECIDE&quot;, item.getStatus());</span>
+<span class="fc" id="L97">    }</span>
+
+    private ModerationCase create(Account actor, String kind, String type, Long target, String reason) {
+<span class="fc" id="L100">        note(reason);</span>
+<span class="fc" id="L101">        ModerationCase item = new ModerationCase();</span>
+<span class="fc" id="L102">        item.setKind(kind);</span>
+<span class="fc" id="L103">        item.setTargetType(type);</span>
+<span class="fc" id="L104">        item.setTargetId(target);</span>
+<span class="fc" id="L105">        item.setAuthorId(actor.getId());</span>
+<span class="fc" id="L106">        item.setReason(reason);</span>
+<span class="fc" id="L107">        item.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L108">        item.setStatus(&quot;PENDING&quot;);</span>
+<span class="fc" id="L109">        ModerationCase saved = cases.save(item);</span>
+<span class="fc" id="L110">        activities.record(actor.getUsername(), &quot;MODERATION&quot;, saved.getId(), kind, &quot;PENDING&quot;);</span>
+<span class="fc" id="L111">        return saved;</span>
+    }
+
+    private void lockTarget(String type, Long target) {
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (&quot;PRODUCT&quot;.equals(type)) {</span>
+<span class="fc" id="L116">            products.locked(target);</span>
+        } else {
+<span class="fc" id="L118">            BusinessException.require(&quot;ACCOUNT&quot;.equals(type), &quot;举报对象类型无效&quot;);</span>
+<span class="pc" id="L119">            accountStore.locked(target).orElseThrow(() -&gt; new BusinessException(&quot;账户不存在&quot;));</span>
+        }
+<span class="fc" id="L121">    }</span>
+
+    private void note(String value) {
+<span class="pc bpc" id="L124" title="3 of 6 branches missed.">        BusinessException.require(value != null &amp;&amp; !value.isBlank() &amp;&amp; value.length() &lt;= 500, &quot;原因或反馈为 1–500 字&quot;);</span>
+<span class="fc" id="L125">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

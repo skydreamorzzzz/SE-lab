@@ -1,0 +1,51 @@
+2026-12-05T12:44:39.5357234Z ##[group]Run mvn -B '-Dtest=!PerformanceTest' verify
+2026-12-05T12:45:02.8184232Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.662 s -- in edu.market.FinanceTest
+2026-12-05T12:45:03.4190756Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.620 s -- in edu.market.ProductTest
+2026-12-05T12:45:03.9984480Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.584 s -- in edu.market.BargainTest
+2026-12-05T12:45:04.7776409Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.777 s -- in edu.market.MigrationTest
+2026-12-05T12:45:05.4045503Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.629 s -- in edu.market.ModerationTest
+2026-12-05T12:45:06.1334826Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.724 s -- in edu.market.PublishingContractTest
+2026-12-05T12:45:08.7667381Z [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.635 s -- in edu.market.MarketplaceTest
+2026-12-05T12:45:10.2353086Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.471 s -- in edu.market.DesignContractTest
+2026-12-05T12:45:11.7195337Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.484 s -- in edu.market.IdentityMediaTest
+2026-12-05T12:45:12.5375939Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.814 s -- in edu.market.AuthorizationTest
+2026-12-05T12:45:13.3663537Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.830 s -- in edu.market.ConcurrencyTest
+2026-12-05T12:45:13.8500895Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.483 s -- in edu.market.WebTest
+2026-12-05T12:45:14.4322041Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.576 s -- in edu.market.PersonalTest
+2026-12-05T12:45:15.0714312Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.644 s -- in edu.market.InsightsTest
+2026-12-05T12:45:15.6252635Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.553 s -- in edu.market.AccountTest
+2026-12-05T12:45:15.7023625Z [INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0
+2026-12-05T12:45:17.0436543Z [INFO] BUILD SUCCESS
+2026-12-05T12:45:17.1077040Z ##[group]Run mvn -B -Dlab4.performance.skip=true clean verify
+2026-12-05T12:45:32.5264287Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.779 s -- in edu.market.FinanceTest
+2026-12-05T12:45:33.1108251Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.604 s -- in edu.market.ProductTest
+2026-12-05T12:45:33.7185583Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.611 s -- in edu.market.BargainTest
+2026-12-05T12:45:34.6114373Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.889 s -- in edu.market.MigrationTest
+2026-12-05T12:45:35.2594359Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.654 s -- in edu.market.ModerationTest
+2026-12-05T12:45:42.3696560Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.104 s -- in edu.market.Lab4FuzzTest
+2026-12-05T12:45:43.9316368Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.554 s -- in edu.market.PublishingContractTest
+2026-12-05T12:45:46.9866249Z [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.053 s -- in edu.market.MarketplaceTest
+2026-12-05T12:45:49.0294843Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.041 s -- in edu.market.DesignContractTest
+2026-12-05T12:45:49.0654944Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in edu.market.Lab4BoundaryTest
+2026-12-05T12:45:50.7164755Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.650 s -- in edu.market.IdentityMediaTest
+2026-12-05T12:45:51.7273976Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.004 s -- in edu.market.AuthorizationTest
+2026-12-05T12:45:52.5189654Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.799 s -- in edu.market.ConcurrencyTest
+2026-12-05T12:45:53.0164826Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.488 s -- in edu.market.WebTest
+2026-12-05T12:45:53.6244409Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.609 s -- in edu.market.PersonalTest
+2026-12-05T12:45:54.1757948Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.557 s -- in edu.market.Lab4IntegrationTest
+2026-12-05T12:45:54.9224451Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.741 s -- in edu.market.InsightsTest
+2026-12-05T12:45:55.6114378Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.685 s -- in edu.market.Lab4RegressionTest
+2026-12-05T12:45:56.5483811Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.940 s -- in edu.market.AccountTest
+2026-12-05T12:45:56.7711826Z [INFO] Tests run: 60, Failures: 0, Errors: 0, Skipped: 0
+2026-12-05T12:45:57.5654498Z [INFO] BUILD SUCCESS
+2026-12-05T12:45:57.6316053Z ##[group]Run mvn -B spotbugs:spotbugs pmd:pmd
+2026-12-05T12:46:13.6878938Z [INFO] BUILD SUCCESS
+2026-12-05T12:46:13.7298938Z ##[group]Run mvn -B compile spotbugs:spotbugs pmd:pmd
+2026-12-05T12:46:19.7506973Z [INFO] BUILD SUCCESS
+2026-12-05T12:46:19.7983374Z ##[group]Run mvn -B -Dtest=Lab4FuzzTest -DargLine=-XX:+EnableDynamicAgentLoading surefire:test
+2026-12-05T12:46:25.1326163Z INFO: Seed: 1634366779
+2026-12-05T12:46:46.1427052Z #5924869	DONE   cov: 43 ft: 50 corp: 5/25b lim: 4096 exec/s: 282136 rss: 1712Mb
+2026-12-05T12:46:46.1428872Z Done 5924869 runs in 21 second(s)
+2026-12-05T12:46:46.1706050Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 24.53 s -- in edu.market.Lab4FuzzTest
+2026-12-05T12:46:46.3340596Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+2026-12-05T12:46:46.3368727Z [INFO] BUILD SUCCESS
