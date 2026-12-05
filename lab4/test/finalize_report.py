@@ -48,7 +48,9 @@ with (root/'test/unit-cases.csv').open('w',encoding='utf-8-sig',newline='') as f
         w.writerow([id,value,expect,expect,'evidence/surefire/TEST-edu.market.Lab4BoundaryTest.xml'])
 with (root/'evidence/SHA256SUMS.txt').open('w',encoding='utf-8') as f:
     for p in sorted(root.rglob('*')):
-        if not p.is_file() or 'target' in p.parts or '.cifuzz-corpus' in p.parts or 'baseline-replay' in p.parts or p.name=='SHA256SUMS.txt' or p.suffix=='.zip':
+        if not p.is_file() or 'target' in p.parts or '.cifuzz-corpus' in p.parts or 'baseline-replay' in p.parts or '__pycache__' in p.parts or p.name=='SHA256SUMS.txt' or p.suffix=='.zip':
+            continue
+        if p.name.startswith('crash-') and p.parent==root/'project':
             continue
         f.write(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.relative_to(root).as_posix()+'\n')
 print('Report, workflow copy, repair patch, unit cases and hashes finalized')
