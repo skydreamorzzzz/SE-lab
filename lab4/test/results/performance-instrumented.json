@@ -1,5 +1,0 @@
-{
-  "products": 10000, "clients": 10, "requestsPerOperation": 100,
-  "listP95Ms": 472.1975, "searchP95Ms": 501.332,
-  "buyP95Ms": 75.8719, "payP95Ms": 50.6176
-}

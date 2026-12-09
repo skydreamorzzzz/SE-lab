@@ -4,7 +4,7 @@
 姓名：唐天洋
 实验日期：2026年12月5日
 
-使用说明：本文是根据实际代码、命令输出和测试结果整理的文案初稿。提交前请本人核查、调整表述与个人心得，按课程模板排版为实验报告.pdf。全文中的数据均对应 test/results 下的记录；CI最终状态及截图位置以test/results/ci-status.json 为准。
+使用说明：本文是根据实际代码、命令输出和测试结果整理的文案初稿。提交前请本人核查、调整表述与个人心得，按课程模板排版为实验报告.pdf。全文中的数据均对应 test/results 下的记录；CI成功截图位于test/results。
 
 一、实验目的与项目概况
 
@@ -29,7 +29,7 @@
 植入样例另行运行：
   mvn -B -f ../test/defect-fixtures/pom.xml compile spotbugs:spotbugs
 
-原始报告见 analyze/SpotBugs/raw。基线项目原始报告包含36条 BugInstance，隔离植入样例包含5条；这些数量是工具告警数，并非真实缺陷数。同一处空指针或流泄漏可能对应多条告警。依据“每工具最多检查5条”的要求，本次选3条不同类型的植入告警，以及2条原项目告警判定，未把其余告警当成已经审核。
+提交的判定结果见analyze/SpotBugs下的两份JSON。基线项目原始报告包含36条 BugInstance，隔离植入样例包含5条；这些数量是工具告警数，并非真实缺陷数。同一处空指针或流泄漏可能对应多条告警。依据“每工具最多检查5条”的要求，本次选3条不同类型的植入告警，以及2条原项目告警判定，未把其余告警当成已经审核。
 
 判定为真实报告的3条：
 （1）NP_ALWAYS_NULL，DefectSamples.java 第11行，CWE-476。value为null时继续求值value.length()，必然空指针。
@@ -87,7 +87,7 @@ SpotBugs能够利用字节码控制流发现缺陷，但可能误解自定义校
 
 Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。距离函数的行覆盖100%不等于分支覆盖100%，仍有缺失坐标的不同组合未覆盖。
 
-原始证据：test/results/jacoco.xml、coverage-summary.json、coverage-password.png 和 test/results/surefire。报告中建议插入密码校验方法覆盖率页面截图，并注明统计口径。
+原始证据：test/results/jacoco.xml、test/results/coverage-password.png和test/results/surefire。报告中建议插入密码校验方法覆盖率页面截图，并注明统计口径。
 
 3.2 集成测试
 
@@ -116,7 +116,7 @@ Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。
 
 修复前种子3015006217，在2次运行中发现断言失败，原始崩溃输入文件：
   test/crashes/crash-adc83b19e793491b1c6ea0fd8b46cd9f32e592fc
-文件长度1字节，十六进制0a，Base64为Cg==，完整SHA-256见test/crashes/manifest.json。输入经FuzzedDataProvider解释为非法坐标；不能把十六进制0a直接当作文本坐标。基线复放再次失败，证据为fuzz-replay-before.log。
+文件长度1字节，十六进制0a，Base64为Cg==，SHA-256为01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b。输入经FuzzedDataProvider解释为非法坐标；不能把十六进制0a直接当作文本坐标。基线复放再次失败，证据为fuzz-replay-before.log。
 
 这里的“崩溃”是Jazzer捕获的Java断言失败，不是JVM原生进程崩溃。修复后将原输入加入src/test/resources下的回归语料，再开启约20秒模糊测试：种子3747493835，21秒完成4041636次运行，未发现新的失败，Jazzer输出cov=43、ft=50；这两个数字是Jazzer反馈指标，不能替代JaCoCo行覆盖率。
 
@@ -126,7 +126,7 @@ Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。
 
 首次远程运行确实失败：原实验三搜索P95为302.980294ms，略高于300ms。这说明共享运行器绝对延迟会影响结果。最终将CI定位为全部单元与功能集成测试的门禁，显式排除硬件相关性能验收；性能与备份测试仍在本机完整verify中执行，未更改原断言。CI不设置continue-on-error掩盖测试失败，也不声称在CI执行了本机性能验收。
 
-最终CI运行链接、运行编号、提交SHA、步骤状态和日志见test/results/ci-status.json及ci目录。已取得实际GitHub页面截图：github-actions-overview.png显示工作流名称、push触发、main和成功状态；github-actions-success.png显示同次运行的所有步骤成功对勾。两图一起引用，不使用本地页面仿造远程截图。GitHub当前主题将部分步骤对勾显示为灰色，真实API状态均为success。
+成功CI为第2次运行，对应提交d2b201be3cbda35567eaca040bce02002e400f26，链接为https://github.com/skydreamorzzzz/SE-lab/actions/runs/47521263493。已取得实际GitHub页面截图：github-actions-overview.png显示工作流名称、push触发、main和成功状态；github-actions-success.png显示同次运行的所有步骤成功对勾。两图一起引用，不使用本地页面仿造远程截图。GitHub当前主题将部分步骤对勾显示为灰色，真实API状态均为success。
 
 以下为仓库根目录.github/workflows/ci.yml的完整内容：
 
@@ -201,7 +201,7 @@ R1 Geo.distance在排除缺失坐标后，对起点和终点分别调用validate
 R2 MediaService.metadata在matches前加name!=null条件，空名称改为明确的业务异常；保留既有媒体可见性检查。
 R3 MediaService.resource在Path.resolve之前检查名称非空及名称字符格式，避免空指针；保留归一化和root目录边界检查。该修复不代表对符号链接等所有文件系统风险做了证明。
 
-另对3个隔离植入缺陷提供修复版本：F1空值短路判断；F2流资源关闭；F3字符串内容比较。完整差异见test/results/fixes.patch，源码对照见test/results/before及两份DefectSamples.java。修复前3个真实回归失败，修复后全部通过，植入修复样例复扫无上述告警，满足至少3处缺陷修复要求。
+另对3个隔离植入缺陷提供修复版本：F1空值短路判断；F2流资源关闭；F3字符串内容比较。修复前后的源码可对照test/results/before、project中的相应文件及两份DefectSamples.java。修复前3个真实回归失败，修复后全部通过，植入修复样例复扫无上述告警，满足至少3处缺陷修复要求。
 
 六、大模型辅助过程与心得（请本人核查并改写为自身表达）
 

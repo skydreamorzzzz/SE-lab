@@ -29,8 +29,7 @@
     "CWE": "CWE-476",
     "At": "if (value == null && value.length() > 0) {",
     "Origin": "injected",
-    "Reason": "nullLength(null) 必然解引用空值",
-    "Evidence": "analyze/SpotBugs/raw/fixtures-before.xml"
+    "Reason": "nullLength(null) 必然解引用空值"
   },
   "4": {
     "Tool": "ChatGPT",
@@ -40,8 +39,7 @@
     "CWE": "CWE-772",
     "At": "FileInputStream stream = new FileInputStream(file);",
     "Origin": "injected",
-    "Reason": "输入流未关闭，可能泄漏操作系统文件句柄",
-    "Evidence": "analyze/SpotBugs/raw/fixtures-before.xml"
+    "Reason": "输入流未关闭，可能泄漏操作系统文件句柄"
   },
   "5": {
     "Tool": "ChatGPT",
@@ -51,7 +49,6 @@
     "CWE": "CWE-595",
     "At": "return role == \"ADMIN\";",
     "Origin": "injected",
-    "Reason": "new String(\"ADMIN\") 与常量引用不同，角色判断错误",
-    "Evidence": "analyze/SpotBugs/raw/fixtures-before.xml"
+    "Reason": "new String(\"ADMIN\") 与常量引用不同，角色判断错误"
   }
 }
