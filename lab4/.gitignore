@@ -4,6 +4,5 @@ project/data/
 test/baseline-replay/
 project/crash-*
 *.log
-!evidence/**/*.log
 !analyze/**/*.log
 !test/**/*.log

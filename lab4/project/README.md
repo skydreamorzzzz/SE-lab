@@ -11,4 +11,4 @@ Java 21、Maven、Spring Boot 3.5.7、H2；首次运行需要联网下载依赖�
 完整验证将性能测试安排在独立且没有 JaCoCo 插桩的 JVM，保持原有性能断言。
 默认 Jazzer 测试仅复放语料；设置 `JAZZER_FUZZ=1` 才启动覆盖率引导模糊测试。
 隔离植入的故障不参与应用构建，见 `../test/defect-fixtures`，修复版本见 `../test/fixed-fixtures`。
-详细记录与文案初稿见上层目录。
+测试记录和截图见 `../test/results`。

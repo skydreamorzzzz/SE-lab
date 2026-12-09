@@ -2,24 +2,24 @@
   "1": {
     "Tool": "ChatGPT",
     "name": "Invalid coordinates become a valid distance",
-    "File": "evidence/before/Geo.java",
+    "File": "test/results/before/Geo.java",
     "Line": 17,
     "CWE": "CWE-20",
     "At": "double a = Math.toRadians(latitude);",
     "Origin": "original",
     "Reason": "NaN 经 Math.round 返回0；越界坐标也被接受，已由回归与Jazzer复现。",
-    "Evidence": "evidence/regression-before.log"
+    "Evidence": "test/results/regression-before.log"
   },
   "2": {
     "Tool": "ChatGPT",
     "name": "Null media metadata name",
-    "File": "evidence/before/MediaService.java",
+    "File": "test/results/before/MediaService.java",
     "Line": 74,
     "CWE": "CWE-476",
     "At": "BusinessException.require(name.matches(\"[a-zA-Z0-9.-]+\"), \"路径无效\");",
     "Origin": "original",
     "Reason": "metadata(null,null)抛空指针而非业务异常。",
-    "Evidence": "evidence/regression-before.log"
+    "Evidence": "test/results/regression-before.log"
   },
   "3": {
     "Tool": "ChatGPT",

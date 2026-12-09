@@ -4,13 +4,13 @@
 姓名：唐天洋
 实验日期：2026年12月5日
 
-使用说明：本文是根据实际代码、命令输出和测试结果整理的文案初稿。提交前请本人核查、调整表述与个人心得，按课程模板排版为实验报告.pdf。全文中的数据均对应 evidence 下的记录；CI最终状态及截图位置以“证据索引.txt”和 evidence/ci-status.json 为准。
+使用说明：本文是根据实际代码、命令输出和测试结果整理的文案初稿。提交前请本人核查、调整表述与个人心得，按课程模板排版为实验报告.pdf。全文中的数据均对应 test/results 下的记录；CI最终状态及截图位置以test/results/ci-status.json 为准。
 
 一、实验目的与项目概况
 
 本实验在实验三的二手交易系统上开展软件分析、测试和修复。系统使用 Java 21、Spring Boot 3.5.7、Spring Data JPA、H2、Thymeleaf，业务包括账户、商品发布审核、库存与预约、订单交易、退款、评价和平台管理。
 
-实验沿用原 Git 仓库 https://github.com/skydreamorzzzz/SE-lab，在 main 分支追加提交，基线为 af2b5ae1d1534d6a6a800156cfa7ec6d4e65fa6d。原 lab3 目录保持不变，lab4/project 保存本次实验源码，lab4/analyze 保存工具结果，lab4/test 保存复现脚本及植入样例，lab4/evidence 保存原始日志、覆盖率、测试报告和截图。
+实验沿用原 Git 仓库 https://github.com/skydreamorzzzz/SE-lab，在 main 分支追加提交，基线为 af2b5ae1d1534d6a6a800156cfa7ec6d4e65fa6d。原 lab3 目录保持不变，lab4/project 保存本次实验源码，lab4/analyze 保存工具结果，lab4/test 保存复现脚本及植入样例，lab4/test/results 保存原始日志、覆盖率、测试报告和截图。
 
 本机环境为 Windows、OpenJDK 21.0.13、Maven 3.9.11、JUnit 5、Checkstyle 3.6.0。新增工具为 SpotBugs Maven Plugin 4.9.8.1、Maven PMD Plugin 3.26.0（本次报告的 PMD 引擎为7.7.0）、JaCoCo 0.8.13、Jazzer JUnit 0.24.0。具体依赖配置见 project/pom.xml，远程运行器环境见CI日志。
 
@@ -87,7 +87,7 @@ SpotBugs能够利用字节码控制流发现缺陷，但可能误解自定义校
 
 Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。距离函数的行覆盖100%不等于分支覆盖100%，仍有缺失坐标的不同组合未覆盖。
 
-原始证据：evidence/coverage/jacoco.xml、coverage-summary.json、coverage/edu.market/AccountService.html 和 evidence/surefire。报告中建议插入密码校验方法覆盖率页面截图，并注明统计口径。
+原始证据：test/results/jacoco.xml、coverage-summary.json、coverage-password.png 和 test/results/surefire。报告中建议插入密码校验方法覆盖率页面截图，并注明统计口径。
 
 3.2 集成测试
 
@@ -126,9 +126,9 @@ Geo.validate覆盖4/4行、16/16分支；Geo.distance覆盖9/9行、5/8分支。
 
 首次远程运行确实失败：原实验三搜索P95为302.980294ms，略高于300ms。这说明共享运行器绝对延迟会影响结果。最终将CI定位为全部单元与功能集成测试的门禁，显式排除硬件相关性能验收；性能与备份测试仍在本机完整verify中执行，未更改原断言。CI不设置continue-on-error掩盖测试失败，也不声称在CI执行了本机性能验收。
 
-最终CI运行链接、运行编号、提交SHA、步骤状态和日志见evidence/ci-status.json及ci目录。已取得实际GitHub页面截图：github-actions-overview.png显示工作流名称、push触发、main和成功状态；github-actions-success.png显示同次运行的所有步骤成功对勾。两图一起引用，不使用本地页面仿造远程截图。GitHub当前主题将部分步骤对勾显示为灰色，真实API状态均为success。
+最终CI运行链接、运行编号、提交SHA、步骤状态和日志见test/results/ci-status.json及ci目录。已取得实际GitHub页面截图：github-actions-overview.png显示工作流名称、push触发、main和成功状态；github-actions-success.png显示同次运行的所有步骤成功对勾。两图一起引用，不使用本地页面仿造远程截图。GitHub当前主题将部分步骤对勾显示为灰色，真实API状态均为success。
 
-以下为工作流完整内容（由test/finalize_report.py从实际文件自动附加，避免与仓库版本不一致）：
+以下为仓库根目录.github/workflows/ci.yml的完整内容：
 
 【工作流全文开始】
 name: Lab4 Java CI
@@ -201,7 +201,7 @@ R1 Geo.distance在排除缺失坐标后，对起点和终点分别调用validate
 R2 MediaService.metadata在matches前加name!=null条件，空名称改为明确的业务异常；保留既有媒体可见性检查。
 R3 MediaService.resource在Path.resolve之前检查名称非空及名称字符格式，避免空指针；保留归一化和root目录边界检查。该修复不代表对符号链接等所有文件系统风险做了证明。
 
-另对3个隔离植入缺陷提供修复版本：F1空值短路判断；F2流资源关闭；F3字符串内容比较。完整差异见evidence/fixes.patch，源码对照见evidence/before及两份DefectSamples.java。修复前3个真实回归失败，修复后全部通过，植入修复样例复扫无上述告警，满足至少3处缺陷修复要求。
+另对3个隔离植入缺陷提供修复版本：F1空值短路判断；F2流资源关闭；F3字符串内容比较。完整差异见test/results/fixes.patch，源码对照见test/results/before及两份DefectSamples.java。修复前3个真实回归失败，修复后全部通过，植入修复样例复扫无上述告警，满足至少3处缺陷修复要求。
 
 六、大模型辅助过程与心得（请本人核查并改写为自身表达）
 
@@ -211,7 +211,7 @@ R3 MediaService.resource在Path.resolve之前检查名称非空及名称字符�
 
 七、终稿准备
 
-将本文修改并排版为实验报告.pdf，配合证据索引选图；按“实验4_241220086_唐天洋”建立提交目录，包含实验报告.pdf、project、analyze、test。analyze中的工具目录按实际使用的SpotBugs、ChatGPT、PMD命名；教师给出的CppCheck、ESBMC只是示例，不应冒用未运行工具的名称。test/ci.yml包含本次CI配置副本，仓库根目录保存实际触发用文件。
+将本文修改并排版为实验报告.pdf，选用test/results内的测试和CI截图；按“实验4_241220086_唐天洋”建立提交目录，包含实验报告.pdf、project、analyze、test。analyze中的工具目录按实际使用的SpotBugs、ChatGPT、PMD命名；教师给出的CppCheck、ESBMC只是示例，不应冒用未运行工具的名称。实际触发用CI文件位于仓库根目录.github/workflows/ci.yml，其完整内容已列于上文。
 
 提交前应再次确认报告数据、截图与提交SHA对应，按课程要求压缩为实验4_241220086_唐天洋.zip。课程PDF截止时间为2026年12月19日00:10。
 

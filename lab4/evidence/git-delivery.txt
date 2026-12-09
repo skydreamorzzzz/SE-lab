@@ -1,9 +1,0 @@
-{
-  "baseline": "af2b5ae1d1534d6a6a800156cfa7ec6d4e65fa6d",
-  "verified_code_commit": "d2b201be3cbda35567eaca040bce02002e400f26",
-  "branch": "main",
-  "branches": "* main\n  remotes/origin/HEAD -> origin/main\n  remotes/origin/main",
-  "history": "d2b201b fix(ci): separate hardware latency benchmarks from functional checks\n60f7217 feat(lab4): add analysis, regression fixes, fuzzing and CI\naf2b5ae docs: record verified Lab2 alignment delivery and remote synchronization\n7dd3bc2 feat: align remaining workflows with Lab2 navigation and verify full design delivery\n49acfa1 feat: realize Lab2 profile modals and administrative review workspace",
-  "baseline_is_ancestor": true,
-  "note": "记录在材料文档提交前生成；CI对应代码提交d2b201b；原lab3保持不变。"
-}
