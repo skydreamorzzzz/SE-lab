@@ -1,9 +1,0 @@
-模型：当前 Codex 会话中的 GPT-6（未调用其他模型或独立评审代理）。
-目标：分析 Java 21 / Spring Boot / JPA 二手交易系统的真实缺陷。
-业务约束：坐标必须为有限值且纬度[-90,90]、经度[-180,180]；缺失坐标可返回空距离；非法输入应抛 BusinessException。
-媒体资源只可访问合法名称，商品是否公开及所有者权限由 metadata 判定。
-阅读范围：Geo、MediaService、AccountService、TradingService、FinanceService、ReviewService、CommentService、DesignAccountService、ProductService、BackupService、BusinessException，以及隔离 DefectSamples。
-要求：逐条提供文件、行号、CWE、输入、调用路径、实际结果与预期结果；区分真实问题与猜测，最多判定5条；不要把依赖注入或 BusinessException.require 抛错后的不可达路径误判为空指针；检查植入的空指针、资源泄漏、字符串引用比较。检查资源泄漏必须考虑异常路径。
-验证方式：JUnit 回归、Jazzer 复放、对照两款分析器原始 XML；未验证的问题不能写成已确认。
-
-说明：这是本会话采用的分析任务及上下文归档，不代表另一个模型的独立检测结果。

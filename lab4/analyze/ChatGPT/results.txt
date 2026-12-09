@@ -1,9 +1,0 @@
-经代码分析提出并由回归验证的问题：
-L1 Geo.distance 不校验非空坐标。NaN 经 acos 变为 NaN，再经 Math.round 变为0，非法坐标被表示成0公里。Lab4RegressionTest.invalidDistanceMustNotBecomeZero 修复前失败；Jazzer 另外找到非法坐标输入。
-L2 MediaService.metadata(null,null) 在 name.matches 处抛 NullPointerException，应返回业务异常。独立回归已复现。
-L3 植入 DefectSamples.nullLength(null) 触发空指针，SpotBugs和PMD均命中。
-L4 植入 DefectSamples.firstByte 打开输入流未关闭，正常和异常路径均可能泄漏文件句柄，SpotBugs和PMD均命中。
-L5 植入 DefectSamples.isAdmin 用字符串引用比较，new String("ADMIN")不能正确识别。
-
-误报：本次归档的5条候选均复现或经实际工具验证，不另行编造误报。0/5仅为此选定样本误报比例，不能表示模型整体误报率或召回率。
-限制：人工与模型在同一工作会话内分析，非盲测；未覆盖全部源代码及所有并发路径。
